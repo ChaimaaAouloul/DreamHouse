@@ -1,0 +1,120 @@
+import {get,set,del,entries} from 'idb-keyval'
+import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
+import {catalog,materials,bounds,resolve,type Item,type Project} from './model'
+export type Saved={id:string;modified:number;project:Project}
+const prefix='dreamhouse:'
+export const write=(id:string,project:Project)=>set(prefix+id,{id,modified:Date.now(),project})
+export const read=(id:string)=>get<Saved>(prefix+id)
+export const erase=(id:string)=>del(prefix+id)
+export const projects=async()=>(await entries()).filter(([key])=>String(key).startsWith(prefix)).map(([,item])=>item as Saved).sort((a,b)=>b.modified-a.modified)
+
+const maxFile=2_000_000
+const numeric=['x','y','w','d','h','angle','thickness','elevation','cost'] as const
+function record(value:unknown):asserts value is Record<string,unknown>{
+ if(typeof value!=='object'||value===null||Array.isArray(value))throw new Error('Invalid project data')
+}
+function number(n:unknown,min:number,max:number){
+ if(typeof n!=='number'||!Number.isFinite(n)||n<min||n>max)throw new Error('A numeric value is out of range')
+ return n
+}
+function label(s:unknown){
+ if(typeof s!=='string'||s.length>120)throw new Error('Invalid project label')
+ return s
+}
+function color(s:unknown){
+ if(typeof s!=='string'||!/^#[0-9a-f]{6}$/i.test(s))throw new Error('Invalid color')
+ return s
+}
+export function parse(text:string):Project{
+ if(text.length>maxFile)throw new Error('File exceeds 2 MB')
+ const obj:unknown=JSON.parse(text)
+ record(obj)
+ if(!Array.isArray(obj.floors)||!obj.floors.length||obj.floors.length>20)throw new Error('A design needs 1 to 20 floors')
+ const name=label(obj.name)
+ let total=0
+ const floors=obj.floors.map(f=>{
+ record(f)
+ if(!Array.isArray(f.items)||(total+=f.items.length)>2000)throw new Error('A design supports up to 2,000 items')
+ const ids=new Set<string>()
+ const items=f.items.map(i=>{
+ record(i)
+ const id=label(i.id),kind=label(i.kind)
+ if(ids.has(id)||!Object.hasOwn(catalog,kind))throw new Error('Invalid object type or ID')
+ ids.add(id)
+ const nums=Object.fromEntries(numeric.map(k=>[k,number(i[k],['x','y','angle'].includes(k)?-2000:['cost','elevation'].includes(k)?0:.001,k==='cost'?1000000:2000)])) as Pick<Item,(typeof numeric)[number]>
+ const material=label(i.material)
+ if(!materials.includes(material))throw new Error('Invalid material')
+ const item:Item={...nums,id,kind,material,name:label(i.name),color:color(i.color)}
+ if(i.facade!==undefined)item.facade=color(i.facade)
+ if(i.anchor!==undefined){
+ record(i.anchor)
+ item.anchor={id:label(i.anchor.id),side:number(i.anchor.side,0,3),fraction:number(i.anchor.fraction,-20000,20000)}
+ }
+ return item
+ })
+ return {name:label(f.name),height:number(f.height,1,10),items}
+ })
+ return {name,floors}
+}
+export function link(project:Project){
+ const value:Project={name:'Shared design',floors:project.floors.map((f,n)=>{
+ const ids=new Map(f.items.map((i,index)=>[i.id,String(index)]))
+ return {height:f.height,name:'Floor '+(n+1),items:f.items.map(i=>({...i,id:ids.get(i.id)!,name:i.kind,anchor:i.anchor&&{...i.anchor,id:ids.get(i.anchor.id)!}}))}
+ })}
+ const data=deflateSync(strToU8(JSON.stringify(value)))
+ if(data.length>18000)throw new Error('Design is too large for a link. Export the project file instead.')
+ const url=new URL(location.href)
+ url.hash='design='+btoa(String.fromCharCode(...data)).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
+ return url.href
+}
+export function shared(hash:string){
+ const value=hash.slice('#design='.length)
+ if(value.length>25000)throw new Error('Shared link is too large')
+ const bytes=Uint8Array.from(atob(value.replaceAll('_','/').replaceAll('-','+')),c=>c.charCodeAt(0))
+ return parse(strFromU8(inflateSync(bytes,{out:new Uint8Array(maxFile)})))
+}
+export function download(blob:Blob,name:string){
+ const url=URL.createObjectURL(blob)
+ const a=document.createElement('a')
+ a.href=url;a.download=name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+export function planSvg(source:SVGSVGElement,items:Item[]){
+ const svg=source.cloneNode(true) as SVGSVGElement
+ const b=bounds(resolve(items)),w=Math.max(4,b.w+2),d=Math.max(4,b.d+2)
+ svg.setAttribute('viewBox',[b.x-w/2,b.y-d/2,w,d].join(' '))
+ svg.setAttribute('width','1600')
+ svg.setAttribute('height',String(Math.round(1600*d/w)))
+ svg.style.background='#f5f7f5'
+ svg.style.fontFamily='sans-serif'
+ svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
+ svg.querySelectorAll('.selection').forEach(el=>el.remove())
+ svg.querySelector('rect[fill="url(#grid)"]')?.remove()
+ return new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'})
+}
+export async function raster(blob:Blob){
+ const url=URL.createObjectURL(blob)
+ const image=new Image()
+ try{image.src=url;await image.decode();return image}finally{URL.revokeObjectURL(url)}
+}
+export async function imageBlob(canvas:HTMLCanvasElement){
+ return new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Cannot export image'))))
+}
+export function social(views:{label:string;image:CanvasImageSource;w:number;h:number}[],format:string){
+ const canvas=document.createElement('canvas')
+ canvas.width=1200;canvas.height=format==='Portrait'?1500:format==='Square'?1200:760
+ const ctx=canvas.getContext('2d')!
+ ctx.fillStyle='#f1efe7';ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.fillStyle='#153b30';ctx.font='bold 40px sans-serif';ctx.fillText('DreamHouse',36,64)
+ ctx.font='20px sans-serif';ctx.fillText('Imagine it. Build it. Live in it.',36,canvas.height-29)
+ const width=(canvas.width-72-(views.length-1)*18)/views.length
+ const height=canvas.height-195
+ views.forEach((view,n)=>{
+ const x=36+n*(width+18)
+ const scale=Math.min(width/view.w,height/view.h)
+ ctx.fillStyle='#dbe7de';ctx.fillRect(x,110,width,height)
+ ctx.drawImage(view.image,x+(width-view.w*scale)/2,110+(height-view.h*scale)/2,view.w*scale,view.h*scale)
+ ctx.fillStyle='#153b30';ctx.font='bold 22px sans-serif';ctx.fillText(view.label,x,100)
+ })
+ return canvas
+}

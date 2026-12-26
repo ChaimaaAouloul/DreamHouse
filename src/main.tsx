@@ -1,8 +1,10 @@
 import {lazy,Suspense,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check} from 'lucide-react'
+import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
 import {type Item,type Project,create,categories,roofs,resolve,opening,attach,round,materials,uid} from './model'
-import {template,templates,challenges} from './templates'
+import {template,challenges} from './templates'
+import Library,{frame,type Frame} from './Library'
+import {write,read,shared,parse} from './projects'
 import {Plan,Symbol2D} from './Plan'
 import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/600.css'
@@ -14,14 +16,20 @@ function Field({label,value,change,min=-100,max=100}:{label:string;value:number;
  return <label>{label}<input key={value} type="number" step="any" min={min} max={max} defaultValue={round(value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{const n=e.target.valueAsNumber;if(n>=min&&n<=max)change(n);else e.target.value=String(value)}}/></label>
 }
 function App(){
- const [project,set]=useState<Project>(()=>JSON.parse(localStorage.getItem('current')||'null')??template('Scandinavian home'))
+ const [id,setId]=useState(()=>localStorage.getItem('dreamhouse-active')??uid())
+ const [project,set]=useState<Project>(()=>{
+ try{return parse(localStorage.getItem('current')||'null')}catch{return template('Scandinavian home')}
+ })
+ const [ready,setReady]=useState(false)
+ const [before,setBefore]=useState<Frame>()
+ const [documentKey,remount]=useState(0)
  const [past,history]=useState<Project[]>([]),[future,redoList]=useState<Project[]>([])
  const [floor,level]=useState(0),[selected,select]=useState<string>()
  const [tool,setTool]=useState('Select'),[snap,grid]=useState(true),[three,view]=useState(false)
  const [dark,theme]=useState(false),[panel,toggle]=useState('')
  const [category,categorySet]=useState('Furniture')
  const [query,search]=useState('')
- const [library,show]=useState(false)
+ const [library,show]=useState('')
  const [status,notify]=useState('Saved locally')
  const f=project.floors[floor]??project.floors[0]
  const items=resolve(f.items),item=items.find(i=>i.id===selected)
@@ -33,7 +41,31 @@ function App(){
  }
  function undo(){if(past.length){redoList([project,...future]);history(past.slice(0,-1));apply(past.at(-1)!)}}
  function redo(){if(future.length){history([...past,project]);redoList(future.slice(1));apply(future[0])}}
- useEffect(()=>{try{localStorage.setItem('current',JSON.stringify(project));notify('Saved locally')}catch{notify('Storage full')}},[project])
+ useEffect(()=>{
+ async function restore(){
+ try{
+ if(location.hash.startsWith('#design=')){
+ set(shared(location.hash));setId(uid())
+ window.history.replaceState(null,'',location.pathname+location.search)
+ }else{
+ const saved=await read(id)
+ if(saved)set(saved.project)
+ }
+ }catch(e){notify(e instanceof Error?e.message:'Could not open project')}
+ finally{setReady(true)}
+ }
+ restore()
+ },[])
+ useEffect(()=>{
+ if(!ready)return
+ try{localStorage.setItem('dreamhouse-active',id)}catch{notify('Could not remember the active design')}
+ write(id,project).then(()=>notify('Saved locally')).catch(()=>notify('Local save failed'))
+ },[project,id,ready])
+ function open(id:string,next:Project){
+ setId(id);set(next);history([]);redoList([]);level(0);select(undefined);setTool('Select');view(false);setBefore(undefined);remount(n=>n+1)
+ }
+
+
  function edit(props:Partial<typeof f>){commit({...project,floors:project.floors.map(g=>g===f?{...g,...props}:g)})}
  function save(items:Item[]){edit({items})}
  function update(props:Partial<Item>){save(items.map(i=>i===item?{...i,...props}:i))}
@@ -58,15 +90,18 @@ function App(){
  }
  window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)
  })
+ if(!ready)return <div className="loading">Opening DreamHouse…</div>
  const editor={items,selected,select,save}
  const all=project.floors.flatMap(f=>f.items)
  const area=all.filter(i=>i.kind==='Room').reduce((s,i)=>s+i.w*i.d,0)
  return <main className={dark?'dark':''}>
  <header><strong><img src="./logo.svg"/>DreamHouse</strong>
- <button title="New design" onClick={()=>show(true)}><Plus/><span>New</span></button>
- <input aria-label="Project name" className="name" value={project.name} onChange={e=>commit({...project,name:e.target.value})}/>
+ <button title="New design" onClick={()=>show('New design')}><Plus/><span>New</span></button>
+ <input aria-label="Project name" className="name" maxLength={120} value={project.name} onChange={e=>commit({...project,name:e.target.value})}/>
  <small><Check/>{status}</small>
  <div className="spacer"/>
+ <button title="Projects" onClick={()=>show('Projects')}><FolderOpen/></button>
+ <button title="Export & Share" onClick={()=>show('Export & Share')}><Share2/></button>
  <button title="Undo" disabled={!past.length} onClick={undo}><Undo2/></button>
  <button title="Redo" disabled={!future.length} onClick={redo}><Redo2/></button>
  <button title="Change theme" onClick={()=>theme(!dark)}>{dark?<Sun/>:<Moon/>}</button>
@@ -84,16 +119,17 @@ function App(){
  <section>
  <div className="bar tools">{!three&&<>{Object.entries(tools).map(([name,Icon])=><button key={name} title={name} aria-pressed={tool===name} onClick={()=>{setTool(name);select(undefined)}}><Icon/><span>{name}</span></button>)}
  <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
- <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button></div>
- {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project}/></Suspense>:<Plan key={floor+":"+library} {...editor} {...{tool,setTool,snap,height:f.height}}/>}
+ <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button>
+ <button title="Mark Before image" aria-pressed={!!before} onClick={()=>frame(items).then(img=>{setBefore(img);notify('Before image captured')}).catch(e=>notify(e.message))}><Camera/></button></div>
+ {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project}/></Suspense>:<Plan key={floor+":"+documentKey} {...editor} {...{tool,setTool,snap,height:f.height}}/>}
  {tool!=='Select'&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
  <div className="bar floors"><Layers/><select aria-label="Floor" value={floor} onChange={e=>{level(+e.target.value);select(undefined)}}>{project.floors.map((g,n)=><option key={n} value={n}>{g.name}</option>)}</select>
- <button title="Add floor" onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>
+ <button title="Add floor" disabled={project.floors.length>=20} onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>
  </section>
  <aside className={'right '+(panel==='properties'?'open':'')}>
  {challenges[project.name]&&<p className="challenge">{challenges[project.name]}</p>}<h2>Properties</h2>
  {item?<div key={item.id}>
- <label>Name<input value={item.name} onChange={e=>update({name:e.target.value})}/></label>
+ <label>Name<input maxLength={120} value={item.name} onChange={e=>update({name:e.target.value})}/></label>
  <div className="row">
  <button title="Duplicate" onClick={duplicate}><Copy/></button>
  {!opening(item)&&<button title="Rotate" onClick={()=>update({angle:(item.angle+90)%360})}><RotateCw/></button>}
@@ -112,7 +148,7 @@ function App(){
  {item.kind==='Room'&&<label>Facade<input type="color" value={item.facade??'#faf8f2'} onChange={e=>update({facade:e.target.value})}/></label>}
  {item.cost>0&&<p>Estimated {money(item.cost)}</p>}
  </div>:<>
- <label>Floor name<input value={f.name} onChange={e=>edit({name:e.target.value})}/></label>
+ <label>Floor name<input maxLength={120} value={f.name} onChange={e=>edit({name:e.target.value})}/></label>
  <Field label="Ceiling height · m" value={f.height} min={1} max={10} change={height=>edit({height,items:items.map(i=>['Room','Wall'].includes(i.kind)?{...i,h:height}:i)})}/>
  <h3>In this floor</h3>
  {items.map(i=><button className="list" key={i.id} onClick={()=>select(i.id)}><i style={{background:i.color}}/>{i.name}</button>)}
@@ -122,11 +158,7 @@ function App(){
  <span>{round(area)} m² total</span><span>{money(all.reduce((s,i)=>s+i.cost,0))} estimated</span>
  <div className="spacer"/><small>Concept design only · Dimensions in meters</small>
  <button title="Properties" onClick={()=>toggle(panel==='properties'?'':'properties')}><SlidersHorizontal/></button></footer>
- {library&&<div className="overlay" onClick={()=>show(false)}><article role="dialog" aria-label="New design" onClick={e=>e.stopPropagation()}>
- <button style={{float:'right'}} onClick={()=>show(false)}>Close</button>
- <h2>Start a design</h2><p>Use Undo to return to the previous design.</p>
- <div className="choices">{['Empty project',...templates,'Dream bedroom'].map(name=><button key={name} onClick={()=>{commit(template(name));level(0);select(undefined);show(false);view(false);toggle('')}}>{name}<small>{challenges[name]}</small></button>)}</div>
- </article></div>}
+ {library&&<Library mode={library} close={()=>show('')} current={project} {...{items,id,open,before}} capture={()=>frame(items)}/>}
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

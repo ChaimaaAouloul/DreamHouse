@@ -1,0 +1,87 @@
+import {useEffect,useState,type ChangeEvent} from 'react'
+import {createPortal} from 'react-dom'
+import {Copy,Download,FolderOpen,Image,Link,Plus,Trash2,Upload,X} from 'lucide-react'
+import {uid,type Project,type Item} from './model'
+import {template,templates,challenges} from './templates'
+import {projects,write,erase,parse,download,link,planSvg,raster,imageBlob,social,type Saved} from './projects'
+
+export type Frame={image:CanvasImageSource;w:number;h:number}
+type Props={mode:string;close:()=>void;current:Project;items:Item[];id:string;open:(id:string,p:Project)=>void;before?:Frame;capture:()=>Promise<Frame>}
+export default function Library({mode,close,current,id,open,items,before,capture}:Props){
+ const [saved,setSaved]=useState<Saved[]>([])
+ const [notice,setNotice]=useState('')
+ const [format,setFormat]=useState('Landscape')
+ const err=(e:unknown)=>setNotice(e instanceof Error?e.message:'Could not complete action')
+ const refresh=()=>projects().then(setSaved).catch(err)
+ const filename=current.name.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')||'DreamHouse'
+ useEffect(()=>{refresh()},[])
+ useEffect(()=>{
+ const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')close()}
+ window.addEventListener('keydown',onKey)
+ return ()=>window.removeEventListener('keydown',onKey)
+ },[close])
+ function start(name:string){open(uid(),template(name));close()}
+ async function load(e:ChangeEvent<HTMLInputElement>){
+ try{
+ const file=e.target.files?.[0]
+ if(!file)return
+ if(file.size>2_000_000)throw new Error('File exceeds 2 MB')
+ open(uid(),parse(await file.text()));close()
+ }catch(e){err(e)}
+ }
+ async function copy(){
+ try{await navigator.clipboard.writeText(link(current));setNotice('Link copied. Project, floor, and item names were removed.')}catch(e){err(e)}
+ }
+ async function floorPlan(){
+ try{
+ const svg=document.querySelector<SVGSVGElement>('#plan')
+ if(!svg)throw new Error('Open the 2D view before exporting a floor plan.')
+ download(planSvg(svg,items),filename+'-floor-plan.svg')
+ }catch(e){err(e)}
+ }
+ async function render(comparison=false){
+ try{
+ const after=await capture()
+ const views=comparison&&before?[{...before,label:'Before'},{...after,label:'After'}]:[{...after,label:'Design'}]
+ download(await imageBlob(social(views,format)),filename+(comparison?'-before-after':'')+'.png')
+ }catch(e){err(e)}
+ }
+ return createPortal(<div className="overlay" onClick={close}>
+ <article role="dialog" aria-modal="true" aria-label={mode} onClick={e=>e.stopPropagation()}>
+ <button className="close" title="Close" onClick={close} autoFocus><X/></button>
+ <h2>{mode}</h2>
+ {mode==='New design'&&<div className="choices">{['Empty project',...templates,'Dream bedroom'].map(name=><button key={name} onClick={()=>start(name)}>{name}<small>{challenges[name]}</small></button>)}</div>}
+ {mode==='Projects'&&<>
+ <label className="file"><Upload/> Import project<input type="file" accept=".json,application/json" onChange={load}/></label>
+ <ul className="saved">{saved.map(({id:key,project,modified})=><li key={key}>
+ <button onClick={()=>{open(key,project);close()}}><FolderOpen/>{project.name||'Untitled design'}{key===id&&' · Open'}</button>
+ <small>{new Date(modified).toLocaleDateString()}</small>
+ <button title="Duplicate project" onClick={()=>write(uid(),{...project,name:(project.name.slice(0,110)||'Untitled')+' copy'}).then(refresh).catch(err)}><Copy/></button>
+ <button title="Delete project" disabled={key===id} onClick={()=>{if(confirm('Delete this design from this browser?'))erase(key).then(refresh).catch(err)}}><Trash2/></button>
+ </li>)}</ul>
+ </>}
+ {mode==='Export & Share'&&<div className="share-tools">
+ <button onClick={copy}><Link/> Copy private-by-default design link</button>
+ <button onClick={()=>download(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),filename+'.json')}><Download/> Back up project JSON</button>
+ <button onClick={floorPlan}><Download/> Export 2D floor plan SVG</button>
+ <label>Image format<select value={format} onChange={e=>setFormat(e.target.value)}>{['Landscape','Square','Portrait'].map(v=><option key={v}>{v}</option>)}</select></label>
+ <button onClick={()=>render()}><Image/> Download PNG</button>
+ <button disabled={!before} onClick={()=>render(true)}><Image/> Download before & after</button>
+ <p>Use the camera toolbar button to mark a Before image for comparison.</p>
+ </div>}
+ {notice&&<p role="status">{notice}</p>}
+ </article></div>,document.getElementById('root')!.firstElementChild!)
+}
+export async function frame(items:Item[]):Promise<Frame>{
+ const canvas=document.querySelector<HTMLCanvasElement>('.scene canvas')
+ if(canvas){
+ const image=document.createElement('canvas')
+ image.width=canvas.width;image.height=canvas.height
+ image.getContext('2d')!.drawImage(canvas,0,0)
+ return {image,w:image.width,h:image.height}
+ }
+ const plan=document.querySelector<SVGSVGElement>('#plan')
+ if(!plan)throw new Error('Wait for the design to finish loading.')
+ const image=await raster(planSvg(plan,items))
+ return {image,w:image.width,h:image.height}
+}

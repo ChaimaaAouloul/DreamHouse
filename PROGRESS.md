@@ -10,3 +10,8 @@
 
 - Added 11 furnished presets, three challenge prompts, exterior structures, editable facade colors and seeded surface textures. The production build passed.
 - Next up: persistent project library, privacy-preserving links and image export.
+
+## 2026-12-26T10:08:14Z
+
+- Added IndexedDB storage, project duplication, validated JSON restore, self-contained shared links, SVG exports, and downloadable PNG layouts with before/after frames. Production build passed.
+- Next up: automated Chromium tests, a Pages workflow, and gallery screenshots.

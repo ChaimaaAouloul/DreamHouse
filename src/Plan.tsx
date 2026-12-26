@@ -98,7 +98,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  const {x,y,w,d,angle,id}=i
  return <g key={id} data-name={i.name} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
  <Symbol2D i={i}/>
- {selected===id&&<g stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
+ {selected===id&&<g className="selection" stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
  {!opening(i)&&tool==='Select'&&<>
  <path d={'M'+w/2+' 0v-.5'}/><circle cx={w/2} cy={-.5} r=".12" onPointerDown={e=>down(e,id,'Rotate')}/>
  <circle cx={w} cy={d} r=".12" onPointerDown={e=>down(e,id,'Resize')}/>
