@@ -1,0 +1,118 @@
+import {lazy,Suspense,useEffect,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check} from 'lucide-react'
+import {type Item,type Project,create,catalog,starter,resolve,opening,attach,round,materials,uid} from './model'
+import {Plan,Symbol2D} from './Plan'
+import '@fontsource/dm-sans/400.css'
+import '@fontsource/dm-sans/600.css'
+import './style.css'
+const Scene=lazy(()=>import('./Scene'))
+const tools={Select:MousePointer2,Room:Square,Wall:Slash,Measure:Ruler}
+const money=(n:number)=>'$'+n.toLocaleString('en-US')
+function Field({label,value,change,min=-100,max=100}:{label:string;value:number;change:(v:number)=>void;min?:number;max?:number}){
+ return <label>{label}<input key={value} type="number" step="any" min={min} max={max} defaultValue={round(value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{const n=e.target.valueAsNumber;if(n>=min&&n<=max)change(n);else e.target.value=String(value)}}/></label>
+}
+function App(){
+ const [project,set]=useState<Project>(()=>JSON.parse(localStorage.getItem('current')||'null')??starter())
+ const [past,history]=useState<Project[]>([]),[future,redoList]=useState<Project[]>([])
+ const [floor,level]=useState(0),[selected,select]=useState<string>()
+ const [tool,setTool]=useState('Select'),[snap,grid]=useState(true),[three,view]=useState(false)
+ const [dark,theme]=useState(false),[panel,toggle]=useState('')
+ const [status,notify]=useState('Saved locally')
+ const f=project.floors[floor]??project.floors[0]
+ const items=resolve(f.items),item=items.find(i=>i.id===selected)
+ function commit(next:Project){
+ history([...past.slice(-79),project]);redoList([]);set(next)
+ }
+ function apply(next:Project){
+ set(next);select(undefined);level(Math.min(floor,next.floors.length-1))
+ }
+ function undo(){if(past.length){redoList([project,...future]);history(past.slice(0,-1));apply(past.at(-1)!)}}
+ function redo(){if(future.length){history([...past,project]);redoList(future.slice(1));apply(future[0])}}
+ useEffect(()=>{try{localStorage.setItem('current',JSON.stringify(project));notify('Saved locally')}catch{notify('Storage full')}},[project])
+ function edit(props:Partial<typeof f>){commit({...project,floors:project.floors.map(g=>g===f?{...g,...props}:g)})}
+ function save(items:Item[]){edit({items})}
+ function update(props:Partial<Item>){save(items.map(i=>i===item?{...i,...props}:i))}
+ function remove(){if(item){save(items.filter(i=>i!==item&&i.anchor?.id!==selected));select(undefined)}}
+ function put(i:Item){
+ if(opening(i)){i=attach(i,items);if(!i.anchor){notify('Draw a room or wall first');return}}
+ save([...items,i]);select(i.id);setTool('Select');toggle('')
+ }
+ function duplicate(){if(item)put({...item,id:uid(),x:item.x+.5,y:item.y+.5})}
+ useEffect(()=>{
+ function key(e:KeyboardEvent){
+ if((e.target as HTMLElement).matches('input,select,textarea'))return
+ if(e.key==='Escape'){select(undefined);setTool('Select');toggle('')}
+ if(e.key==='Delete'||e.key==='Backspace')remove()
+ if(e.ctrlKey||e.metaKey){
+ const k=e.key.toLowerCase()
+ if(['z','y','d'].includes(k))e.preventDefault()
+ if(k==='z')e.shiftKey?redo():undo()
+ if(k==='y')redo()
+ if(k==='d')duplicate()
+ }else if(e.key==='r'&&item&&!opening(item))update({angle:(item.angle+90)%360})
+ }
+ window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)
+ })
+ const editor={items,selected,select,save}
+ const all=project.floors.flatMap(f=>f.items)
+ const area=all.filter(i=>i.kind==='Room').reduce((s,i)=>s+i.w*i.d,0)
+ return <main className={dark?'dark':''}>
+ <header><strong><img src="./logo.svg"/>DreamHouse</strong>
+ <input aria-label="Project name" className="name" value={project.name} onChange={e=>commit({...project,name:e.target.value})}/>
+ <small><Check/>{status}</small>
+ <div className="spacer"/>
+ <button title="Undo" disabled={!past.length} onClick={undo}><Undo2/></button>
+ <button title="Redo" disabled={!future.length} onClick={redo}><Redo2/></button>
+ <button title="Change theme" onClick={()=>theme(!dark)}>{dark?<Sun/>:<Moon/>}</button>
+ </header>
+ <aside className={panel==='catalog'?'open':''}>
+ <h2>Catalog</h2>
+ <div className="cards">{Object.keys(catalog).slice(2).map(kind=>{
+ const i=create(kind,0,0)
+ return <button key={kind} onClick={()=>put(i)}><svg viewBox={[-.25,-.25,i.w+.5,i.d+.5].join(' ')} stroke="#3a4639" strokeWidth=".025"><Symbol2D i={i}/></svg>{kind}</button>
+ })}</div>
+ </aside>
+ <section>
+ <div className="bar tools">{!three&&<>{Object.entries(tools).map(([name,Icon])=><button key={name} title={name} aria-pressed={tool===name} onClick={()=>{setTool(name);select(undefined)}}><Icon/><span>{name}</span></button>)}
+ <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
+ <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button></div>
+ {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project}/></Suspense>:<Plan {...editor} {...{tool,setTool,snap,height:f.height}}/>}
+ {tool!=='Select'&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
+ <div className="bar floors"><Layers/><select aria-label="Floor" value={floor} onChange={e=>{level(+e.target.value);select(undefined)}}>{project.floors.map((g,n)=><option key={n} value={n}>{g.name}</option>)}</select>
+ <button title="Add floor" onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>
+ </section>
+ <aside className={'right '+(panel==='properties'?'open':'')}>
+ <h2>Properties</h2>
+ {item?<div key={item.id}>
+ <label>Name<input value={item.name} onChange={e=>update({name:e.target.value})}/></label>
+ <div className="row">
+ <button title="Duplicate" onClick={duplicate}><Copy/></button>
+ {!opening(item)&&<button title="Rotate" onClick={()=>update({angle:(item.angle+90)%360})}><RotateCw/></button>}
+ <button title="Delete" onClick={remove}><Trash2/></button></div>
+ <h3>Dimensions · m</h3>
+ <div className="fields">
+ {(['w','d','h','thickness','angle','x','y','elevation'] as const).filter(k=>{
+ if(k==='thickness')return item.kind==='Room'
+ if(k==='elevation')return !['Room','Wall','Door'].includes(item.kind)
+ return !opening(item)||['w','h'].includes(k)
+ }).map(k=><Field key={k} label={({w:'Width',d:'Depth',h:'Height',angle:'Angle °',thickness:'Walls',x:'X',y:'Y',elevation:'Lift'})[k]} value={item[k]} min={k==='angle'?-360:['x','y'].includes(k)?-100:k==='elevation'?0:.01} max={k==='angle'?360:100} change={v=>update({[k]:v})}/>)}
+ </div>
+ <h3>Finish</h3>
+ <label>Material<select value={item.material} onChange={e=>update({material:e.target.value})}>{materials.map(m=><option key={m}>{m}</option>)}</select></label>
+ <label>Color<input type="color" value={item.color} onChange={e=>update({color:e.target.value})}/></label>
+ {item.cost>0&&<p>Estimated {money(item.cost)}</p>}
+ </div>:<>
+ <label>Floor name<input value={f.name} onChange={e=>edit({name:e.target.value})}/></label>
+ <Field label="Ceiling height · m" value={f.height} min={1} max={10} change={height=>edit({height,items:items.map(i=>['Room','Wall'].includes(i.kind)?{...i,h:height}:i)})}/>
+ <h3>In this floor</h3>
+ {items.map(i=><button className="list" key={i.id} onClick={()=>select(i.id)}><i style={{background:i.color}}/>{i.name}</button>)}
+ </>}
+ </aside>
+ <footer><button title="Catalog" onClick={()=>toggle(panel==='catalog'?'':'catalog')}><Armchair/></button>
+ <span>{round(area)} m² total</span><span>{money(all.reduce((s,i)=>s+i.cost,0))} estimated</span>
+ <div className="spacer"/><small>Concept design only · Dimensions in meters</small>
+ <button title="Properties" onClick={()=>toggle(panel==='properties'?'':'properties')}><SlidersHorizontal/></button></footer>
+ </main>
+}
+createRoot(document.getElementById('root')!).render(<App/>)

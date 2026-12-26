@@ -1,0 +1,105 @@
+import {useState,useRef,useLayoutEffect,type PointerEvent} from 'react'
+import {Minus,Plus,Scan} from 'lucide-react'
+import {type Item,type Point,local,world,opening,round,create,attach,resolve} from './model'
+
+export function Symbol2D({i}:{i:Item}){
+ const {w,d,color,kind}=i
+ const rect=(x:number,y:number,width:number,height:number,fill=color,rx=.05)=><rect {...{x,y,width,height,fill,rx}}/>
+ const base=rect(0,0,w,d,color,.015)
+ switch(kind){
+ case 'Room':return <>{base}<rect width={w} height={d} fill={'url(#'+i.material+')'} stroke="#37423f" strokeWidth={i.thickness}/><text x={w/2} y={d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2} dy=".27" fontWeight="400">{round(w*d)} m²</tspan></text></>
+ case 'Wall':return rect(0,0,w,d,'#37423f',0)
+ case 'Window':return <>{base}{rect(0,d*.33,w,d*.34,'white',0)}</>
+ case 'Door':return <><rect width={w} height={d} fill="white" stroke="none"/><path d={'M0 0v'+w+' A'+w+' '+w+' 0 0 0 '+w+' 0'} fill="none"/></>
+ case 'Rug':return <>{base}{rect(w*.05,d*.06,w*.9,d*.88,'none')}</>
+ case 'Sofa':case 'Bed':case 'Chair':return <>{base}{rect(.06*w,.09*d,w*.88,d*.78,'#ffffff45')}{[0,1].map(n=><rect key={n} x={w*(.09+.42*n)} y={.07*d} width={.4*w} height={d*.25} rx=".05" fill="#ffffff77"/>)}</>
+ case 'Plant':case 'Tree':return <>{Array.from({length:9},(_,n)=><ellipse key={n} cx={w/2} cy={d*.28} rx={w*.14} ry={d*.28} fill={color} transform={'rotate('+n*40+' '+w/2+' '+d/2+')'}/>)}</>
+ default:return base
+ }
+}
+export type EditorProps={items:Item[];selected?:string;select:(id?:string)=>void;save:(items:Item[])=>void}
+export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool:string;setTool:(s:string)=>void;snap:boolean;height:number}&EditorProps){
+ const svg=useRef<SVGSVGElement>(null)
+ const [size,setSize]=useState([800,600])
+ const [zoom,setZoom]=useState(1)
+ const [center,pan]=useState({x:0,y:0})
+ const [draft,preview]=useState<Item>()
+ const [measure,ruler]=useState<[Point,Point]>()
+ const drag=useRef<{start:Point;initial?:Item;mode:string;center:Point;id:number}|null>(null)
+ useLayoutEffect(()=>{
+ const observer=new ResizeObserver(([e])=>setSize([e.contentRect.width,e.contentRect.height]))
+ observer.observe(svg.current!)
+ return ()=>observer.disconnect()
+ },[])
+ const scale=Math.min(size[0]/12,size[1]/9)*zoom
+ const width=size[0]/scale,depth=size[1]/scale
+ const grid=(n:number)=>snap?Math.round(n*10)/10:round(n)
+ function point(e:PointerEvent){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse())
+ return {x:grid(p.x),y:grid(p.y)}
+ }
+ function down(e:PointerEvent,id?:string,mode=tool){
+ if(drag.current)return
+ e.stopPropagation()
+ const start=point(e)
+ const initial=items.find(i=>i.id===id)
+ svg.current!.setPointerCapture(e.pointerId)
+ if(mode==='Select'){select(id);mode=initial?'Move':'Pan'}
+ if(mode==='Measure')ruler([start,start]);else ruler(undefined)
+ drag.current={start,initial,mode,center,id:e.pointerId}
+ }
+ function move(e:PointerEvent){
+ const state=drag.current
+ if(!state||state.id!==e.pointerId)return
+ const {start,initial,mode}=state,p=point(e)
+ const dx=p.x-start.x,dy=p.y-start.y
+ if(mode==='Pan'){pan({x:state.center.x-dx+center.x-state.center.x,y:center.y-dy});return}
+ if(mode==='Measure'){ruler([start,p]);return}
+ if(initial){
+ let item={...initial,x:grid(initial.x+dx),y:grid(initial.y+dy)}
+ if(mode==='Resize'){
+ const q=local(p,initial)
+ item={...initial,w:Math.max(.1,grid(2*Math.abs(q.x))),d:Math.max(.1,grid(2*Math.abs(q.y)))}
+ }
+ if(mode==='Rotate')item={...initial,angle:Math.round(Math.atan2(p.y-initial.y,p.x-initial.x)*180/Math.PI+90)}
+ preview(opening(item)?attach(item,items):item)
+ }else if(mode==='Room'||mode==='Wall'){
+ const wall=mode==='Wall'
+ preview(create(mode,(start.x+p.x)/2,(start.y+p.y)/2,{w:round(wall?Math.hypot(dx,dy):Math.abs(dx)),d:wall?.16:round(Math.abs(dy)),angle:wall?Math.atan2(dy,dx)*180/Math.PI:0,h:height}))
+ }
+ }
+ function up(e:PointerEvent){
+ const state=drag.current
+ if(!state||state.id!==e.pointerId)return
+ drag.current=null
+ if(draft&&draft.w>=.1&&draft.d>=.05){
+ save(state.initial?items.map(i=>i.id===draft.id?draft:i):[...items,draft])
+ select(draft.id);setTool('Select')
+ }
+ preview(undefined)
+ }
+ const list=resolve(draft?[...items.filter(i=>i.id!==draft.id),draft]:items)
+ const layer=(i:Item)=>i.kind==='Room'?0:i.kind==='Rug'?1:opening(i)?4:i.kind==='Wall'?3:2
+ const changeZoom=(factor:number)=>setZoom(z=>Math.min(8,Math.max(.15,z*factor)))
+ return <>
+ <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=null;preview(undefined)}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
+ <defs>
+ <pattern id="grid" width=".5" height=".5" patternUnits="userSpaceOnUse"><circle cx=".25" cy=".25" r=".014" fill="#98aaa4"/></pattern>
+ <pattern id="Wood" width="1.3" height=".22" patternUnits="userSpaceOnUse"><path d="M0 0H1.3M0 0V.22" stroke="#72533838" strokeWidth=".012"/></pattern>
+ <pattern id="Tile" width=".4" height=".4" patternUnits="userSpaceOnUse"><path d="M0 .4V0H.4" stroke="white" strokeWidth=".025"/></pattern>
+ </defs>
+ <rect x={center.x-width/2} y={center.y-depth/2} width={width} height={depth} fill="url(#grid)"/>
+ {list.sort((a,b)=>layer(a)-layer(b)).map(i=>{
+ const {x,y,w,d,angle,id}=i
+ return <g key={id} data-name={i.name} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
+ <Symbol2D i={i}/>
+ {selected===id&&<g stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
+ {!opening(i)&&tool==='Select'&&<>
+ <path d={'M'+w/2+' 0v-.5'}/><circle cx={w/2} cy={-.5} r=".12" onPointerDown={e=>down(e,id,'Rotate')}/>
+ <circle cx={w} cy={d} r=".12" onPointerDown={e=>down(e,id,'Resize')}/>
+ <text x={w/2} y={d+.38} fill="#176954" stroke="none" textAnchor="middle" fontSize=".23">{round(w)} × {round(d)} m</text></>}</g>}
+ </g>})}
+ {measure&&<g><line x1={measure[0].x} x2={measure[1].x} y1={measure[0].y} y2={measure[1].y} stroke="#c25629" strokeWidth=".045"/><text x={measure[1].x} y={measure[1].y-.16} fill="#c25629" fontSize=".3">{round(Math.hypot(measure[1].x-measure[0].x,measure[1].y-measure[0].y))} m</text></g>}
+ </svg>
+ <div className="zoom bar"><button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{pan({x:0,y:0});setZoom(1)}}><Scan/></button></div></>
+}
