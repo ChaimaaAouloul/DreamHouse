@@ -3,7 +3,7 @@ export type Point={x:number,y:number}
 export type Item=Point & {
  id:string; kind:string; name:string; w:number; d:number; h:number; angle:number
  color:string; material:string; thickness:number; elevation:number; cost:number
- anchor?:{id:string; side:number; fraction:number}
+ facade?:string;anchor?:{id:string; side:number; fraction:number}
 }
 export type Floor={name:string;height:number;items:Item[]}
 export type Project={name:string;floors:Floor[]}
@@ -23,6 +23,21 @@ export const catalog:Record<string,[number,number,number,string,string,number]>=
  Sofa:[2.4,.95,.85,'#819884','Fabric',900],Bed:[1.8,2.15,.66,'#adbfcd','Fabric',780],
  Table:[1.7,.9,.76,'#bc9167','Wood',340],Chair:[.52,.52,.88,'#dab17d','Wood',95],
  Rug:[2.8,2,.02,'#cc8669','Fabric',155],Plant:[.57,.57,1.1,'#558769','Stone',45],
+ Stairs:[1.1,3.4,2.8,'#bd946e','Wood',0],Balcony:[4,1.6,1,'#a99888','Stone',0],
+ 'Gable roof':[7.5,5.5,1.6,'#914c3c','Tile',0],'Flat roof':[7,5,.2,'#c9bdb1','Concrete',0],
+ Desk:[1.35,.72,.75,'#b79477','Wood',285],Wardrobe:[1.8,.6,2.1,'#c6ae93','Wood',640],
+ Bookshelf:[1.3,.36,1.9,'#a07d5c','Wood',190],Bench:[1.5,.48,.48,'#976844','Wood',110],
+ Counter:[1.8,.65,.9,'#d6d1c6','Marble',490],Fridge:[.8,.7,1.9,'#c4ccce','Metal',820],
+ Oven:[.65,.65,.91,'#525b5d','Metal',630],Sink:[.92,.62,.9,'#d9e4e7','Metal',215],
+ Bath:[1.8,.82,.59,'#f2f5f5','Tile',599],Toilet:[.48,.75,.82,'#f9fcff','Tile',220],
+ Shower:[.95,.95,2.1,'#b7dcde','Glass',450],Lamp:[.42,.42,1.55,'#ffcf77','Fabric',110],
+ Curtains:[2,.16,2.35,'#bd8569','Fabric',135],Painting:[1,.06,.8,'#cca277','Paint',70],
+ Mirror:[.7,.07,1.2,'#bcd3dd','Glass',78],Vase:[.25,.25,.42,'#bb8065','Stone',29],
+ Garden:[3,2,.04,'#7a995e','Stone',0],Pool:[6,3,.12,'#52c2cb','Tile',0],
+ Terrace:[5,3,.09,'#dbc7a7','Wood',0],Garage:[3.4,5.6,2.55,'#c9c5b9','Concrete',0],
+ Fence:[4,.12,1.15,'#966445','Wood',0],Path:[1.2,4,.035,'#b5b3a5','Stone',0],
+ Tree:[2.3,2.3,3.8,'#557e4d','Wood',160],Lounger:[.76,2,.48,'#efe6ce','Fabric',170],
+ Lantern:[.22,.22,.85,'#ffd280','Metal',60],
 }
 export function create(kind:string,x:number,y:number,props:Partial<Item>={}):Item{
  const [w,d,h,color,material,cost]=catalog[kind]
@@ -81,7 +96,18 @@ export function solids(edge:Item,items:Item[]){
  }
  return result
 }
-export function starter():Project{
- const room=create('Room',0,0,{name:'Living room',w:7,d:5})
- return {name:'Scandinavian home',floors:[{name:'Ground floor',height:2.8,items:[room,attach(create('Window',0,-2.5),[room]),attach(create('Door',2,2.5),[room]),create('Rug',-1,0),create('Sofa',-1,-1),create('Table',-1,.3,{w:1.2,d:.65,h:.43}),create('Plant',-2.9,-1.9),create('Chair',2,0)]}]}
+export const categories:Record<string,string[]>={
+ Build:['Door','Window','Stairs','Balcony','Gable roof','Flat roof'],
+ Furniture:['Sofa','Chair','Bed','Desk','Table','Bench','Wardrobe','Bookshelf'],
+ Kitchen:['Counter','Fridge','Oven','Sink'],
+ Bath:['Bath','Shower','Toilet','Mirror'],
+ Decor:['Plant','Lamp','Painting','Curtains','Vase','Rug'],
+ Outdoors:['Garden','Pool','Terrace','Garage','Fence','Path','Tree','Lounger','Lantern']
+}
+export const roofs=['Gable roof','Flat roof']
+export function bounds(items:Item[]){
+ const points=items.flatMap(i=>[-1,1].flatMap(a=>[-1,1].map(b=>world({x:a*i.w/2,y:b*i.d/2},i))))
+ const xs=points.map(p=>p.x),ys=points.map(p=>p.y)
+ if(!points.length)return {x:0,y:0,w:10,d:7}
+ return {x:(Math.max(...xs)+Math.min(...xs))/2,y:(Math.max(...ys)+Math.min(...ys))/2,w:Math.max(...xs)-Math.min(...xs),d:Math.max(...ys)-Math.min(...ys)}
 }

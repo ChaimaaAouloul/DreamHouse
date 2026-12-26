@@ -1,6 +1,6 @@
 import {useState,useRef,useLayoutEffect,type PointerEvent} from 'react'
 import {Minus,Plus,Scan} from 'lucide-react'
-import {type Item,type Point,local,world,opening,round,create,attach,resolve} from './model'
+import {type Item,type Point,local,bounds,roofs,opening,round,create,attach,resolve} from './model'
 
 export function Symbol2D({i}:{i:Item}){
  const {w,d,color,kind}=i
@@ -8,6 +8,9 @@ export function Symbol2D({i}:{i:Item}){
  const base=rect(0,0,w,d,color,.015)
  switch(kind){
  case 'Room':return <>{base}<rect width={w} height={d} fill={'url(#'+i.material+')'} stroke="#37423f" strokeWidth={i.thickness}/><text x={w/2} y={d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2} dy=".27" fontWeight="400">{round(w*d)} m²</tspan></text></>
+ case 'Stairs':return <>{base}{Array.from({length:14},(_,n)=><path key={n} d={'M0 '+n*d/14+'h'+w}/>)}</>
+ case 'Pool':case 'Sink':case 'Bath':return <>{base}{rect(w*.07,d*.07,w*.86,d*.86,'#8bcdd6')}</>
+ case 'Lamp':case 'Lantern':case 'Vase':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
  case 'Wall':return rect(0,0,w,d,'#37423f',0)
  case 'Window':return <>{base}{rect(0,d*.33,w,d*.34,'white',0)}</>
  case 'Door':return <><rect width={w} height={d} fill="white" stroke="none"/><path d={'M0 0v'+w+' A'+w+' '+w+' 0 0 0 '+w+' 0'} fill="none"/></>
@@ -21,8 +24,10 @@ export type EditorProps={items:Item[];selected?:string;select:(id?:string)=>void
 export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool:string;setTool:(s:string)=>void;snap:boolean;height:number}&EditorProps){
  const svg=useRef<SVGSVGElement>(null)
  const [size,setSize]=useState([800,600])
- const [zoom,setZoom]=useState(1)
- const [center,pan]=useState({x:0,y:0})
+ const [box]=useState(()=>bounds(items))
+ const fit=Math.min(1,10/(box.w+1),6/(box.d+1))
+ const [zoom,setZoom]=useState(fit)
+ const [center,pan]=useState<Point>(box)
  const [draft,preview]=useState<Item>()
  const [measure,ruler]=useState<[Point,Point]>()
  const drag=useRef<{start:Point;initial?:Item;mode:string;center:Point;id:number}|null>(null)
@@ -79,7 +84,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  preview(undefined)
  }
  const list=resolve(draft?[...items.filter(i=>i.id!==draft.id),draft]:items)
- const layer=(i:Item)=>i.kind==='Room'?0:i.kind==='Rug'?1:opening(i)?4:i.kind==='Wall'?3:2
+ const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
  const changeZoom=(factor:number)=>setZoom(z=>Math.min(8,Math.max(.15,z*factor)))
  return <>
  <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=null;preview(undefined)}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
@@ -89,7 +94,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  <pattern id="Tile" width=".4" height=".4" patternUnits="userSpaceOnUse"><path d="M0 .4V0H.4" stroke="white" strokeWidth=".025"/></pattern>
  </defs>
  <rect x={center.x-width/2} y={center.y-depth/2} width={width} height={depth} fill="url(#grid)"/>
- {list.sort((a,b)=>layer(a)-layer(b)).map(i=>{
+ {list.filter(i=>!roofs.includes(i.kind)||selected===i.id).sort((a,b)=>layer(a)-layer(b)).map(i=>{
  const {x,y,w,d,angle,id}=i
  return <g key={id} data-name={i.name} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
  <Symbol2D i={i}/>
@@ -101,5 +106,5 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  </g>})}
  {measure&&<g><line x1={measure[0].x} x2={measure[1].x} y1={measure[0].y} y2={measure[1].y} stroke="#c25629" strokeWidth=".045"/><text x={measure[1].x} y={measure[1].y-.16} fill="#c25629" fontSize=".3">{round(Math.hypot(measure[1].x-measure[0].x,measure[1].y-measure[0].y))} m</text></g>}
  </svg>
- <div className="zoom bar"><button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{pan({x:0,y:0});setZoom(1)}}><Scan/></button></div></>
+ <div className="zoom bar"><button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{const box=bounds(items);pan(box);setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))}}><Scan/></button></div></>
 }

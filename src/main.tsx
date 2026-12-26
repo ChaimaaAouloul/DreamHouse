@@ -1,7 +1,8 @@
 import {lazy,Suspense,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check} from 'lucide-react'
-import {type Item,type Project,create,catalog,starter,resolve,opening,attach,round,materials,uid} from './model'
+import {type Item,type Project,create,categories,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {template,templates,challenges} from './templates'
 import {Plan,Symbol2D} from './Plan'
 import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/600.css'
@@ -13,11 +14,14 @@ function Field({label,value,change,min=-100,max=100}:{label:string;value:number;
  return <label>{label}<input key={value} type="number" step="any" min={min} max={max} defaultValue={round(value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{const n=e.target.valueAsNumber;if(n>=min&&n<=max)change(n);else e.target.value=String(value)}}/></label>
 }
 function App(){
- const [project,set]=useState<Project>(()=>JSON.parse(localStorage.getItem('current')||'null')??starter())
+ const [project,set]=useState<Project>(()=>JSON.parse(localStorage.getItem('current')||'null')??template('Scandinavian home'))
  const [past,history]=useState<Project[]>([]),[future,redoList]=useState<Project[]>([])
  const [floor,level]=useState(0),[selected,select]=useState<string>()
  const [tool,setTool]=useState('Select'),[snap,grid]=useState(true),[three,view]=useState(false)
  const [dark,theme]=useState(false),[panel,toggle]=useState('')
+ const [category,categorySet]=useState('Furniture')
+ const [query,search]=useState('')
+ const [library,show]=useState(false)
  const [status,notify]=useState('Saved locally')
  const f=project.floors[floor]??project.floors[0]
  const items=resolve(f.items),item=items.find(i=>i.id===selected)
@@ -59,6 +63,7 @@ function App(){
  const area=all.filter(i=>i.kind==='Room').reduce((s,i)=>s+i.w*i.d,0)
  return <main className={dark?'dark':''}>
  <header><strong><img src="./logo.svg"/>DreamHouse</strong>
+ <button title="New design" onClick={()=>show(true)}><Plus/><span>New</span></button>
  <input aria-label="Project name" className="name" value={project.name} onChange={e=>commit({...project,name:e.target.value})}/>
  <small><Check/>{status}</small>
  <div className="spacer"/>
@@ -68,8 +73,11 @@ function App(){
  </header>
  <aside className={panel==='catalog'?'open':''}>
  <h2>Catalog</h2>
- <div className="cards">{Object.keys(catalog).slice(2).map(kind=>{
- const i=create(kind,0,0)
+ <input className="search" type="search" placeholder="Find an item" aria-label="Search catalog" value={query} onChange={e=>search(e.target.value)}/>
+ <div className="tabs">{Object.keys(categories).map(c=><button key={c} aria-pressed={c===category&&!query} onClick={()=>{categorySet(c);search('')}}>{c}</button>)}</div>
+ <div className="cards">{(query?Object.values(categories).flat().filter(k=>k.toLowerCase().includes(query.toLowerCase())):categories[category]).map(kind=>{
+ const i=create(kind,0,0,{elevation:roofs.includes(kind)?f.height:kind==='Painting'?1:kind==='Window'?.85:0})
+ if(kind==='Stairs')i.h=f.height
  return <button key={kind} onClick={()=>put(i)}><svg viewBox={[-.25,-.25,i.w+.5,i.d+.5].join(' ')} stroke="#3a4639" strokeWidth=".025"><Symbol2D i={i}/></svg>{kind}</button>
  })}</div>
  </aside>
@@ -77,13 +85,13 @@ function App(){
  <div className="bar tools">{!three&&<>{Object.entries(tools).map(([name,Icon])=><button key={name} title={name} aria-pressed={tool===name} onClick={()=>{setTool(name);select(undefined)}}><Icon/><span>{name}</span></button>)}
  <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
  <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button></div>
- {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project}/></Suspense>:<Plan {...editor} {...{tool,setTool,snap,height:f.height}}/>}
+ {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project}/></Suspense>:<Plan key={floor+":"+library} {...editor} {...{tool,setTool,snap,height:f.height}}/>}
  {tool!=='Select'&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
  <div className="bar floors"><Layers/><select aria-label="Floor" value={floor} onChange={e=>{level(+e.target.value);select(undefined)}}>{project.floors.map((g,n)=><option key={n} value={n}>{g.name}</option>)}</select>
  <button title="Add floor" onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>
  </section>
  <aside className={'right '+(panel==='properties'?'open':'')}>
- <h2>Properties</h2>
+ {challenges[project.name]&&<p className="challenge">{challenges[project.name]}</p>}<h2>Properties</h2>
  {item?<div key={item.id}>
  <label>Name<input value={item.name} onChange={e=>update({name:e.target.value})}/></label>
  <div className="row">
@@ -101,6 +109,7 @@ function App(){
  <h3>Finish</h3>
  <label>Material<select value={item.material} onChange={e=>update({material:e.target.value})}>{materials.map(m=><option key={m}>{m}</option>)}</select></label>
  <label>Color<input type="color" value={item.color} onChange={e=>update({color:e.target.value})}/></label>
+ {item.kind==='Room'&&<label>Facade<input type="color" value={item.facade??'#faf8f2'} onChange={e=>update({facade:e.target.value})}/></label>}
  {item.cost>0&&<p>Estimated {money(item.cost)}</p>}
  </div>:<>
  <label>Floor name<input value={f.name} onChange={e=>edit({name:e.target.value})}/></label>
@@ -113,6 +122,11 @@ function App(){
  <span>{round(area)} m² total</span><span>{money(all.reduce((s,i)=>s+i.cost,0))} estimated</span>
  <div className="spacer"/><small>Concept design only · Dimensions in meters</small>
  <button title="Properties" onClick={()=>toggle(panel==='properties'?'':'properties')}><SlidersHorizontal/></button></footer>
+ {library&&<div className="overlay" onClick={()=>show(false)}><article role="dialog" aria-label="New design" onClick={e=>e.stopPropagation()}>
+ <button style={{float:'right'}} onClick={()=>show(false)}>Close</button>
+ <h2>Start a design</h2><p>Use Undo to return to the previous design.</p>
+ <div className="choices">{['Empty project',...templates,'Dream bedroom'].map(name=><button key={name} onClick={()=>{commit(template(name));level(0);select(undefined);show(false);view(false);toggle('')}}>{name}<small>{challenges[name]}</small></button>)}</div>
+ </article></div>}
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
