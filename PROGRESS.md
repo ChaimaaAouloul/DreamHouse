@@ -20,3 +20,7 @@
 
 - Resumed after an interruption. Six automated checks passed before the interruption, including a WebGL walkthrough, shared links, storage, and a narrow-screen regression. Fixed horizontal overflow in the mobile header.
 - Added a build and test gate to the Pages workflow. Deployment requires Pages permission.
+
+## 2026-12-27T07:51:21Z
+
+- The first Actions runner used Ubuntu 26.04, unsupported by Playwright 1.56. Pinned Ubuntu 24.04 and updated checkout and setup-node to their Node 24 versions.
