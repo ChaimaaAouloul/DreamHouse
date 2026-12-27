@@ -6,7 +6,7 @@ import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,edges,solids,rad} from './model'
+import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,edges,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
@@ -297,12 +297,15 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  }
  changeLight.current=value=>{
  const mode=presets[value]
+ const environment=current.current.environment??defaultEnvironment
+ ground.material.color.set(terrainColors[environment.terrain])
+ const angle=rad(environment.sunAngle)
  scene.background=new T.Color(mode.sky)
  scene.fog=new T.Fog(mode.sky,25,105)
  sky.intensity=mode.ambient
  sun.color.set(mode.sun);sun.intensity=mode.strength
  sun.target.position.copy(controls.target)
- sun.position.copy(sun.target.position).add(new T.Vector3(8,mode.altitude,5))
+ sun.position.copy(sun.target.position).add(new T.Vector3(9.43*Math.cos(angle),mode.altitude,9.43*Math.sin(angle)))
  invalidate.current()
  }
  changeLight.current(light)
@@ -408,14 +411,14 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  controls.dispose();scene.remove(building.current);dispose(scene);sun.shadow.dispose();renderer.dispose();canvas.remove()
  }
  },[walk,floor,base])
- useEffect(()=>changeLight.current(light),[light])
+ useEffect(()=>changeLight.current(light),[light,project.environment])
  useEffect(()=>{
  const group=building.current
  const objects=createBuilding(project,floor,cut&&!walk,selected)
  group.add(objects)
  invalidate.current()
  return ()=>{dispose(objects);group.remove(objects)}
- },[project,floor,cut,walk,selected])
+ },[project.floors,floor,cut,walk,selected])
  return <><div className="scene" ref={mount}>{error&&<p>3D needs WebGL 2. Enable hardware acceleration or use the 2D plan.</p>}</div>
  {!error&&<Viewpoints views={project.floors[floor].viewpoints??[]} change={saveViews} capture={()=>getView.current?.()} open={view=>{
  if(view.walk!==walk){pending.current=view;setWalk(view.walk)}

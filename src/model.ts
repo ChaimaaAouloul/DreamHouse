@@ -8,7 +8,12 @@ export type Item=Point & {
 }
 export type Viewpoint={id:string;name:string;walk:boolean;position:[number,number,number];target:[number,number,number];rotation:[number,number]}
 export type Floor={name:string;height:number;items:Item[];viewpoints?:Viewpoint[]}
-export type Project={name:string;challenge?:string;floors:Floor[]}
+export const terrainColors={
+ Lawn:'#a4b89a',Sand:'#dbc6a5',Gravel:'#aaa79e',Snow:'#eef4f7',Meadow:'#72936d'
+}
+export type Environment={terrain:keyof typeof terrainColors;sunAngle:number}
+export const defaultEnvironment:Environment={terrain:'Lawn',sunAngle:32}
+export type Project={name:string;environment?:Environment;challenge?:string;floors:Floor[]}
 export const uid=()=>crypto.randomUUID()
 export const rad=(angle:number)=>angle*Math.PI/180
 export const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(n,max))

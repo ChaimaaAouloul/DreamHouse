@@ -2,7 +2,7 @@ import {totalArea} from './stairwells'
 import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
-import {type Point,type Item,type Project,create,edges,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {defaultEnvironment,terrainColors,type Environment,type Point,type Item,type Project,create,edges,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
@@ -137,6 +137,10 @@ function App(){
  if(!ready)return <div className="loading">Opening DreamHouse…</div>
  const editor={items,selected,select,save,place,snap}
  const all=project.floors.flatMap(f=>f.items)
+ const environment=project.environment??defaultEnvironment
+ function changeEnvironment(changes:Partial<Environment>){
+ commit({...project,environment:{...environment,...changes}})
+ }
  const area=totalArea(project)
  return <main className={dark?'dark':''}>
  <header><strong><img src="./logo.svg"/>DreamHouse</strong>
@@ -202,6 +206,11 @@ function App(){
  if(floors.reduce((sum,floor)=>sum+floor.items.length,0)>2000){warn('This copy would exceed the 2,000-item limit.');return}
  commit({...project,floors});level(index);select(undefined);remount(n=>n+1)
  }}/>
+ <h3>3D surroundings</h3>
+ <label>Terrain<select value={environment.terrain} onChange={e=>changeEnvironment({terrain:e.target.value as Environment['terrain']})}>
+ {Object.keys(terrainColors).map(terrain=><option key={terrain}>{terrain}</option>)}
+ </select></label>
+ <Field label="Sun direction °" value={environment.sunAngle} min={0} max={360} change={sunAngle=>changeEnvironment({sunAngle})}/>
  <h3>In this floor</h3>
  {items.map(i=><button className="list" key={i.id} onClick={()=>select(i.id)}><i style={{background:i.color}}/>{i.name}</button>)}
  </>}

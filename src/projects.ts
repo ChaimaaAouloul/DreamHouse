@@ -1,7 +1,7 @@
 import {validOutline,pathArea} from './outline'
 import {get,set,del,entries} from 'idb-keyval'
 import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
-import {catalog,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
+import {catalog,terrainColors,type Environment,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
 export type Saved={id:string;modified:number;project:Project}
 const prefix='dreamhouse:'
 const pending='dreamhouse-pending:'
@@ -119,16 +119,23 @@ export function parse(text:string):Project{
  }
  return {name:label(f.name),height:number(f.height,1,10),items,viewpoints}
  })
- return {name,floors,challenge:obj.challenge===undefined?undefined:label(obj.challenge)}
+ let environment:Environment|undefined
+ if(obj.environment!==undefined){
+ record(obj.environment)
+ const terrain=label(obj.environment.terrain)
+ if(!Object.hasOwn(terrainColors,terrain))throw new Error('Invalid terrain')
+ environment={terrain:terrain as Environment['terrain'],sunAngle:number(obj.environment.sunAngle,0,360)}
+ }
+ return {name,floors,environment,challenge:obj.challenge===undefined?undefined:label(obj.challenge)}
 }
 export function link(project:Project){
- const value:Project={name:'Shared design',floors:project.floors.map((f,n)=>{
+ const value:Project={name:'Shared design',environment:project.environment,floors:project.floors.map((f,n)=>{
  const ids=new Map(f.items.map((i,index)=>[i.id,String(index)]))
  return {height:f.height,name:'Floor '+(n+1),items:f.items.map(i=>({...i,id:ids.get(i.id)!,name:i.kind,anchor:i.anchor&&{...i.anchor,id:ids.get(i.anchor.id)!}}))}
  })}
  const data=deflateSync(strToU8(JSON.stringify(value)))
  if(data.length>18000)throw new Error('Design is too large for a link. Export the project file instead.')
- const url=new URL(location.pathname,location.origin)
+ const url=new URL(location.origin+location.pathname)
  url.hash='design='+btoa(String.fromCharCode(...data)).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
  return url.href
 }

@@ -22,3 +22,12 @@ test('validate opening hosts against the actual polygon on their floor',()=>{
  door.anchor={id:door.id,side:0,fraction:0}
  expect(()=>parse(backup())).toThrow('invalid wall')
 })
+
+test('exterior settings round trip and reject invalid terrain or direction',()=>{
+ const project=template('Cozy cabin')
+ project.environment={terrain:'Snow',sunAngle:270}
+ const backup=JSON.stringify(project)
+ expect(parse(backup).environment).toEqual(project.environment)
+ expect(()=>parse(backup.replace('"Snow"','"unknown"'))).toThrow('Invalid terrain')
+ expect(()=>parse(backup.replace('"sunAngle":270','"sunAngle":370'))).toThrow('out of range')
+})
