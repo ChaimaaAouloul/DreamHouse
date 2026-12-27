@@ -102,7 +102,7 @@ test('back up, import, duplicate and share without names',async({page,context})=
  expect(await svg.failure()).toBeNull()
  const [json]=await Promise.all([page.waitForEvent('download'),button(page,'Back up project JSON').click()])
  const path=await json.path()
- await button(page,'Copy private-by-default design link').click()
+ await button(page,'Copy design link').click()
  await expect(page.getByRole('status')).toContainText('Link copied')
  const url=await page.evaluate(()=>navigator.clipboard.readText())
  const newPage=await context.newPage()
@@ -179,4 +179,24 @@ test('challenge progress persists after renaming the project',async({page})=>{
  await expect(page.getByRole('status')).toHaveText('Challenge complete')
  await page.reload()
  await expect(page.getByRole('status')).toHaveText('Challenge complete')
+})
+
+test('record and download a silent walkthrough',async({page})=>{
+ await start(page,'Cozy cabin')
+ await button(page,'3D').click()
+ await button(page,'Walk').click()
+ await page.locator('.scene canvas').waitFor()
+ await page.getByTitle('Record walkthrough').click()
+ await page.keyboard.down('w')
+ await page.evaluate(()=>new Promise(resolve=>{
+ let count=0
+ function frame(){if(++count===6)resolve(true);else requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)
+ }))
+ await page.keyboard.up('w')
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByTitle('Stop and download').click()])
+ expect(download.suggestedFilename()).toMatch(/DreamHouse-tour\.(webm|mp4)/)
+ const path=await download.path()
+ const fs=await import('node:fs')
+ expect(fs.statSync(path!).size).toBeGreaterThan(250)
 })

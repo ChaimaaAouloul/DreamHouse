@@ -2,12 +2,13 @@ import {useState,useRef,useLayoutEffect,type PointerEvent} from 'react'
 import {Minus,Plus,Scan} from 'lucide-react'
 import {type Item,type Point,align,local,bounds,roofs,opening,round,create,attach,resolve} from './model'
 
+export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
 export function Symbol2D({i}:{i:Item}){
  const {w,d,color,kind}=i
  const rect=(x:number,y:number,width:number,height:number,fill=color,rx=.05)=><rect {...{x,y,width,height,fill,rx}}/>
  const base=rect(0,0,w,d,color,.015)
  switch(kind){
- case 'Room':return <>{base}<rect width={w} height={d} fill={'url(#'+i.material+')'} stroke="#37423f" strokeWidth={i.thickness}/><text x={w/2} y={d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2} dy=".27" fontWeight="400">{round(w*d)} m²</tspan></text></>
+ case 'Room':return <>{base}<rect width={w} height={d} fill={['Wood','Tile','Marble','Fabric','Glass','Concrete','Stone','Metal'].includes(i.material)?'url(#'+i.material+')':'none'} stroke="#37423f" strokeWidth={i.thickness}/><text x={w/2} y={d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2} dy=".27" fontWeight="400">{round(w*d)} m²</tspan></text></>
  case 'Stairs':return <>{base}{Array.from({length:14},(_,n)=><path key={n} d={'M0 '+n*d/14+'h'+w}/>)}</>
  case 'Pool':case 'Sink':case 'Bath':return <>{base}{rect(w*.07,d*.07,w*.86,d*.86,'#8bcdd6')}</>
  case 'Lamp':case 'Lantern':case 'Vase':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
@@ -90,7 +91,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  preview(undefined)
  }
  const list=resolve(draft?[...items.filter(i=>i.id!==draft.id),draft]:items)
- const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
+
  const changeZoom=(factor:number)=>setZoom(z=>Math.min(8,Math.max(.15,z*factor)))
  return <>
  <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=null;guide({});preview(undefined)}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
@@ -98,6 +99,12 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  <pattern id="grid" width=".5" height=".5" patternUnits="userSpaceOnUse"><circle cx=".25" cy=".25" r=".014" fill="#98aaa4"/></pattern>
  <pattern id="Wood" width="1.3" height=".22" patternUnits="userSpaceOnUse"><path d="M0 0H1.3M0 0V.22" stroke="#72533838" strokeWidth=".012"/></pattern>
  <pattern id="Tile" width=".4" height=".4" patternUnits="userSpaceOnUse"><path d="M0 .4V0H.4" stroke="white" strokeWidth=".025"/></pattern>
+ <pattern id="Marble" width="1.4" height="1.2" patternUnits="userSpaceOnUse"><path d="M0 .5Q.5 .6 .67 1T1.4 .5 M0 .4Q.55 .45 .72 .97" fill="none" stroke="#fff8" strokeWidth=".018"/></pattern>
+ <pattern id="Glass" width=".42" height=".42" patternUnits="userSpaceOnUse"><path d="M0 .42L.42 0" stroke="#fff9" strokeWidth=".03"/></pattern>
+ <pattern id="Metal" width=".16" height=".16" patternUnits="userSpaceOnUse"><path d="M0 .04H.16" stroke="#3332" strokeWidth=".015"/></pattern>
+ <pattern id="Fabric" width=".09" height=".09" patternUnits="userSpaceOnUse"><path d="M0 .04H.09 M.04 0V.09" stroke="#4322" strokeWidth=".012"/></pattern>
+ <pattern id="Concrete" width=".24" height=".23" patternUnits="userSpaceOnUse"><circle cx=".11" cy=".14" r=".018" fill="#2222"/></pattern>
+ <pattern id="Stone" width="1.2" height=".5" patternUnits="userSpaceOnUse"><path d="M0 0H1.2 M0 .25H1.2 M.6 0V.25 M0 .25V.5" stroke="#3334" strokeWidth=".025"/></pattern>
  </defs>
  <rect x={center.x-width/2} y={center.y-depth/2} width={width} height={depth} fill="url(#grid)"/>
  {list.filter(i=>!roofs.includes(i.kind)||selected===i.id).sort((a,b)=>layer(a)-layer(b)).map(i=>{

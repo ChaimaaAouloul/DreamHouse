@@ -43,3 +43,8 @@
 ## 2026-12-27T07:58:04Z
 
 - Added floor duplication with independent opening IDs, reordering, deletion with undo, and progress checklists for all three challenges. Nine local checks passed, including challenge persistence and floor independence.
+
+## 2026-12-27T07:59:39Z
+
+- Added preview thumbnails for templates and saved projects, native keyboard-contained dialogs, additional plan finish patterns and silent walkthrough recording. Ten tests passed, including recording and downloading a nonempty video.
+- Pages source detection and the verify job passed in Actions. Deployment remains skipped until the owner changes the publishing source.

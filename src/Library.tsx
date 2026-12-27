@@ -1,6 +1,7 @@
-import {useEffect,useState,type ChangeEvent} from 'react'
+import {useEffect,useState,useRef,type ChangeEvent} from 'react'
 import {createPortal} from 'react-dom'
-import {Copy,Download,FolderOpen,Image,Link,Plus,Trash2,Upload,X} from 'lucide-react'
+import {Copy,Download,Image,Link,Trash2,Upload,X} from 'lucide-react'
+import {Thumbnail} from './Thumbnail'
 import {uid,type Project,type Item} from './model'
 import {template,templates,challenges} from './templates'
 import {projects,write,erase,parse,download,link,planSvg,raster,imageBlob,social,type Saved} from './projects'
@@ -8,6 +9,12 @@ import {projects,write,erase,parse,download,link,planSvg,raster,imageBlob,social
 export type Frame={image:CanvasImageSource;w:number;h:number}
 type Props={mode:string;close:()=>void;current:Project;items:Item[];id:string;open:(id:string,p:Project)=>void;before?:Frame;capture:()=>Promise<Frame>}
 export default function Library({mode,close,current,id,open,items,before,capture}:Props){
+ const dialog=useRef<HTMLDialogElement>(null)
+ useEffect(()=>{
+ const element=dialog.current!
+ element.showModal()
+ return ()=>element.close()
+ },[])
  const [saved,setSaved]=useState<Saved[]>([])
  const [notice,setNotice]=useState('')
  const [format,setFormat]=useState('Landscape')
@@ -15,11 +22,6 @@ export default function Library({mode,close,current,id,open,items,before,capture
  const refresh=()=>projects().then(setSaved).catch(err)
  const filename=current.name.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')||'DreamHouse'
  useEffect(()=>{refresh()},[])
- useEffect(()=>{
- const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')close()}
- window.addEventListener('keydown',onKey)
- return ()=>window.removeEventListener('keydown',onKey)
- },[close])
  function start(name:string){open(uid(),template(name));close()}
  async function load(e:ChangeEvent<HTMLInputElement>){
  try{
@@ -46,31 +48,32 @@ export default function Library({mode,close,current,id,open,items,before,capture
  download(await imageBlob(social(views,format)),filename+(comparison?'-before-after':'')+'.png')
  }catch(e){err(e)}
  }
- return createPortal(<div className="overlay" onClick={close}>
- <article role="dialog" aria-modal="true" aria-label={mode} onClick={e=>e.stopPropagation()}>
+ return createPortal(<dialog ref={dialog} aria-label={mode} onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
+ <article>
  <button className="close" title="Close" onClick={close} autoFocus><X/></button>
  <h2>{mode}</h2>
- {mode==='New design'&&<div className="choices">{['Empty project',...templates,'Dream bedroom'].map(name=><button key={name} onClick={()=>start(name)}>{name}<small>{challenges[name]}</small></button>)}</div>}
+ {mode==='New design'&&<div className="choices">{['Empty project',...templates,'Dream bedroom'].map(name=><button key={name} onClick={()=>start(name)}><Thumbnail name={name}/>{name}<small>{challenges[name]}</small></button>)}</div>}
  {mode==='Projects'&&<>
  <label className="file"><Upload/> Import project<input type="file" accept=".json,application/json" onChange={load}/></label>
  <ul className="saved">{saved.map(({id:key,project,modified})=><li key={key}>
- <button onClick={()=>{open(key,project);close()}}><FolderOpen/>{project.name||'Untitled design'}{key===id&&' · Open'}</button>
+ <button onClick={()=>{open(key,project);close()}}><Thumbnail name={project.name} project={project}/>{project.name||'Untitled design'}{key===id&&' · Open'}</button>
  <small>{new Date(modified).toLocaleDateString()}</small>
  <button title="Duplicate project" onClick={()=>write(uid(),{...project,name:(project.name.slice(0,110)||'Untitled')+' copy'}).then(refresh).catch(err)}><Copy/></button>
  <button title="Delete project" disabled={key===id} onClick={()=>{if(confirm('Delete this design from this browser?'))erase(key).then(refresh).catch(err)}}><Trash2/></button>
  </li>)}</ul>
  </>}
  {mode==='Export & Share'&&<div className="share-tools">
- <button onClick={copy}><Link/> Copy private-by-default design link</button>
+ <p>Links share the layout and finishes with anyone who opens them. Custom names are removed.</p>
+ <button onClick={copy}><Link/> Copy design link</button>
  <button onClick={()=>download(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),filename+'.json')}><Download/> Back up project JSON</button>
- <button onClick={floorPlan}><Download/> Export 2D floor plan SVG</button>
+ <button disabled={!document.querySelector('#plan')} onClick={floorPlan}><Download/> Export 2D floor plan SVG</button>
  <label>Image format<select value={format} onChange={e=>setFormat(e.target.value)}>{['Landscape','Square','Portrait'].map(v=><option key={v}>{v}</option>)}</select></label>
  <button onClick={()=>render()}><Image/> Download PNG</button>
  <button disabled={!before} onClick={()=>render(true)}><Image/> Download before & after</button>
- <p>Use the camera toolbar button to mark a Before image for comparison.</p>
+ <p>Use the camera button to mark a Before image. Switch to 2D to export SVG.</p>
  </div>}
  {notice&&<p role="status">{notice}</p>}
- </article></div>,document.getElementById('root')!.firstElementChild!)
+ </article></dialog>,document.getElementById('root')!.firstElementChild!)
 }
 export async function frame(items:Item[]):Promise<Frame>{
  const canvas=document.querySelector<HTMLCanvasElement>('.scene canvas')

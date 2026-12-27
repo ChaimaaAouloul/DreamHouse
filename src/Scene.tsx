@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import * as T from 'three'
+import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -217,7 +218,7 @@ export default function Scene({project,floor,select,selected}:Props){
  function key(e:KeyboardEvent){
  const code=e.key.toLowerCase()
  if(e.type==='keyup'){held.delete(code);return}
- if(!walk||(e.target as HTMLElement).matches('input,select,textarea')||document.querySelector('[role=dialog]'))return
+ if(!walk||(e.target as HTMLElement).matches('input,select,textarea')||document.querySelector('dialog[open]'))return
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(code)){
  e.preventDefault();held.add(code);invalidate.current()
  }
@@ -309,6 +310,7 @@ export default function Scene({project,floor,select,selected}:Props){
  return ()=>{dispose(objects);group.remove(objects)}
  },[project,floor,cut,walk,selected])
  return <><div className="scene" ref={mount}>{error&&<p>3D needs WebGL 2. Enable hardware acceleration or use the 2D plan.</p>}</div>
+ {!error&&<Tour key={floor+':'+walk+':'+base} canvas={()=>mount.current?.querySelector('canvas')??null} redraw={()=>invalidate.current()}/>}
  <div className="zoom bar">
  <button title="Reset camera" onClick={()=>resetCamera.current()}><Scan/></button>
  <button onClick={()=>setWalk(!walk)}>{walk?<Orbit/>:<Footprints/>}{walk?'Orbit':'Walk'}</button>

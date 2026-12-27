@@ -16,8 +16,7 @@
 ## Visualization and sharing
 
 - Improve surfaces, outdoor environments and detailed furniture silhouettes.
-- Support reusable viewpoints and recorded walkthroughs.
-- Add visual template previews.
+- Support reusable viewpoints.
 - Expand accessibility, mobile gesture tests and coverage across browser engines.
 
 See the [implementation log](PROGRESS.md) for verified results and the [launch notes](LAUNCH.md) for deployment status.
