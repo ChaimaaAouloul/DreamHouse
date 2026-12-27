@@ -73,3 +73,7 @@
 ## 2026-12-27T11:57:56Z
 
 - Selected furnishings move in orbit mode with a live preview and one undo step. Chromium verified cancellation, movement, synchronized plan coordinates and undo. Newer pushes superseded the first three-engine CI run.
+
+## 2026-12-27T12:01:07Z
+
+- Chromium failed keyboard focus in the new-design dialog. Explicit initial focus and cleanup before unmount passed twice on each engine. Template backup round trips, invalid polygon wall references and a share-link check for private query parameters passed.

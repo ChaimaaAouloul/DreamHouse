@@ -95,6 +95,7 @@ test('render, walk, change lighting and download comparison from both views',asy
 test('back up, import, duplicate and share without names',async({page,context})=>{
  await context.grantPermissions(['clipboard-read','clipboard-write'])
  await start(page,'Modern villa')
+ await page.evaluate(()=>history.replaceState(null,'','?source=private'))
  await page.getByLabel('Project name').fill('Private custom name')
  await page.getByTitle('Export & Share').click()
  const [svg]=await Promise.all([page.waitForEvent('download'),button(page,'Export 2D floor plan SVG').click()])
@@ -105,6 +106,7 @@ test('back up, import, duplicate and share without names',async({page,context})=
  await button(page,'Copy design link').click()
  await expect(page.getByRole('status')).toContainText('Link copied')
  const url=await page.evaluate(()=>navigator.clipboard.readText())
+ expect(new URL(url).search).toBe('')
  const newPage=await context.newPage()
  await newPage.goto(url)
  await expect(newPage.getByLabel('Project name')).toHaveValue('Shared design')

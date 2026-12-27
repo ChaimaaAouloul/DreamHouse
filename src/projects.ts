@@ -1,7 +1,7 @@
 import {validOutline,pathArea} from './outline'
 import {get,set,del,entries} from 'idb-keyval'
 import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
-import {catalog,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
+import {catalog,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
 export type Saved={id:string;modified:number;project:Project}
 const prefix='dreamhouse:'
 const pending='dreamhouse-pending:'
@@ -73,7 +73,7 @@ export function parse(text:string):Project{
  const items=f.items.map(i=>{
  record(i)
  const id=label(i.id),kind=label(i.kind)
- if(ids.has(id)||!Object.hasOwn(catalog,kind))throw new Error('Invalid object type or ID')
+ if(!id||ids.has(id)||!Object.hasOwn(catalog,kind))throw new Error('Invalid object type or ID')
  ids.add(id)
  const nums=Object.fromEntries(numeric.map(k=>[k,number(i[k],['x','y','angle'].includes(k)?-2000:['cost','elevation'].includes(k)?0:.001,k==='cost'?1000000:2000)])) as Pick<Item,(typeof numeric)[number]>
  const material=label(i.material)
@@ -91,17 +91,26 @@ export function parse(text:string):Project{
  }
  return item
  })
+ for(const item of items){
+ if(item.anchor&&(!opening(item)||!Number.isInteger(item.anchor.side)||!hostEdge(item,items))){
+ throw new Error('An opening references an invalid wall')
+ }
+ }
  let viewpoints:Viewpoint[]|undefined
  if(f.viewpoints!==undefined){
  if(!Array.isArray(f.viewpoints)||f.viewpoints.length>16)throw new Error('Too many saved views')
+ const viewIds=new Set<string>()
  viewpoints=f.viewpoints.map(v=>{
  record(v)
+ const id=label(v.id)
+ if(!id||viewIds.has(id))throw new Error('Invalid camera view ID')
+ viewIds.add(id)
  const vector=(p:unknown,length:number)=>{
  if(!Array.isArray(p)||p.length!==length)throw new Error('Invalid camera pose')
  return p.map(n=>number(n,-2000,2000))
  }
  return {
- id:label(v.id),name:label(v.name),walk:v.walk===true,
+ id,name:label(v.name),walk:v.walk===true,
  position:vector(v.position,3) as Viewpoint['position'],
  target:vector(v.target,3) as Viewpoint['target'],
  rotation:vector(v.rotation,2) as Viewpoint['rotation'],
@@ -119,7 +128,7 @@ export function link(project:Project){
  })}
  const data=deflateSync(strToU8(JSON.stringify(value)))
  if(data.length>18000)throw new Error('Design is too large for a link. Export the project file instead.')
- const url=new URL(location.href)
+ const url=new URL(location.pathname,location.origin)
  url.hash='design='+btoa(String.fromCharCode(...data)).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
  return url.href
 }

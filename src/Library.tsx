@@ -1,4 +1,4 @@
-import {useEffect,useState,useRef,type ChangeEvent} from 'react'
+import {useEffect,useLayoutEffect,useState,useRef,type ChangeEvent} from 'react'
 import {createPortal} from 'react-dom'
 import {Copy,Download,Image,Link,Trash2,Upload,X} from 'lucide-react'
 import {Thumbnail} from './Thumbnail'
@@ -9,11 +9,17 @@ import {projects,write,erase,parse,download,link,planSvg,raster,imageBlob,social
 export type Frame={image:CanvasImageSource;w:number;h:number}
 type Props={mode:string;close:()=>void;current:Project;items:Item[];id:string;open:(id:string,p:Project)=>void;before?:Frame;capture:()=>Promise<Frame>}
 export default function Library({mode,close,current,id,open,items,before,capture}:Props){
+ const closeButton=useRef<HTMLButtonElement>(null)
  const dialog=useRef<HTMLDialogElement>(null)
- useEffect(()=>{
+ useLayoutEffect(()=>{
+ const opener=document.activeElement
  const element=dialog.current!
  element.showModal()
- return ()=>element.close()
+ closeButton.current?.focus()
+ return ()=>{
+ element.close()
+ if(opener instanceof HTMLElement)opener.focus()
+ }
  },[])
  const [saved,setSaved]=useState<Saved[]>([])
  const [notice,setNotice]=useState('')
@@ -50,7 +56,7 @@ export default function Library({mode,close,current,id,open,items,before,capture
  }
  return createPortal(<dialog ref={dialog} aria-label={mode} onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
  <article>
- <button className="close" title="Close" onClick={close} autoFocus><X/></button>
+ <button className="close" title="Close" onClick={close} ref={closeButton}><X/></button>
  <h2>{mode}</h2>
  {mode==='New design'&&<div className="choices">{['Empty project',...templates,'Dream bedroom'].map(name=><button key={name} onClick={()=>start(name)}><Thumbnail name={name}/>{name}<small>{challenges[name]}</small></button>)}</div>}
  {mode==='Projects'&&<>
