@@ -4,13 +4,13 @@
 
 - Draw rectangular and polygonal rooms, freestanding walls at any angle, and anchored openings.
 - Furnish multiple floors in the same model used for SVG and WebGL.
+- Adjacent rooms share coincident wall segments in 3D. Cutaway windows follow their wall height.
 - Start from eleven templates or an empty design. Choose materials and change colors.
 - Walk through the design and compare lighting presets.
 - Save projects locally, restore JSON backups, and export SVG, PNG and design links.
 
 ## Editing priorities
 
-- Improve the distinction between a shared wall and two adjacent room boundaries.
 - Add room corner constraints and support stair openings across room boundaries.
 
 ## Visualization and sharing

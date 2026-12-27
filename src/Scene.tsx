@@ -1,3 +1,4 @@
+import {cutaway} from './walls'
 import {stairwells} from './stairwells'
 import {useEffect,useRef,useState} from 'react'
 import * as T from 'three'
@@ -6,7 +7,7 @@ import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,edges,solids,rad} from './model'
+import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
@@ -157,8 +158,8 @@ function createBuilding(project:Project,floor:number,cut:boolean,selected?:strin
  let lights=0
  project.floors.slice(0,cut?floor+1:undefined).forEach((f,index)=>{
  const items=resolve(f.items)
- // Lift the two far walls in plan view so their windows retain solid sills.
- const lowWall=(edge:Item)=>cut&&index===floor&&Math.cos(rad(edge.angle))-.65*Math.sin(rad(edge.angle))<0
+ const {runs,display}=cutaway(items,cut&&index===floor)
+ const apertures=display.filter(opening)
  function add(i:Item){
  const obj=model(i,project.floors[index-1])
  obj.position.y+=base
@@ -169,20 +170,14 @@ function createBuilding(project:Project,floor:number,cut:boolean,selected?:strin
  root.add(obj)
  if(index===floor&&i.id===selected)root.add(new T.BoxHelper(obj,0x008d6d))
  }
- for(const i of items){
- if(cut&&roofs.includes(i.kind))continue
- if(i.kind!=='Wall'){
- if(lowWall(i)&&i.kind==='Window')add({...i,elevation:.28,h:.34})
- else if(lowWall(i)&&i.kind==='Door')add({...i,h:.64})
- else add(i)
+ for(const item of display){
+ if(item.kind==='Wall'||(cut&&roofs.includes(item.kind)))continue
+ add(item)
  }
- for(const edge of edges(i)){
- const low=lowWall(edge)
- const apertures=low?items.map(item=>item.kind==='Window'?{...item,elevation:.28,h:.34}:item):items
+ for(const {edge,low} of runs){
  for(const block of solids(edge,apertures)){
  const h=low?Math.min(.62-block.elevation,block.h):block.h
- if(h>.001)add({...block,kind:'Solid',color:i.facade??block.color,h})
- }
+ if(h>.001)add({...block,kind:'Solid',color:edge.facade??block.color,h})
  }
  }
  base+=f.height

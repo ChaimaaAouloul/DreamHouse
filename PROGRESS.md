@@ -89,3 +89,8 @@
 ## 2026-12-27T12:06:36Z
 
 - Added five terrain colors and adjustable sun direction to the floor inspector. Chromium detected the rendered ground change and verified undo and reload. Backup parsing accepted saved settings and rejected unknown terrain and out-of-range angles.
+
+## 2026-12-27T12:10:41Z
+
+- All 34 exterior-release checks passed locally and GitHub Actions verified 8abaa35. Pages configuration was disabled, so deployment was skipped.
+- Merged collinear wall overlaps in the 3D scene. Kept independent room edges in the editor and synchronized shared window sill heights with cutaway geometry. Both focused geometry tests passed, including a partial 37-degree overlap.
