@@ -87,7 +87,7 @@ export function parse(text:string):Project{
  })
  return {name:label(f.name),height:number(f.height,1,10),items}
  })
- return {name,floors}
+ return {name,floors,challenge:obj.challenge===undefined?undefined:label(obj.challenge)}
 }
 export function link(project:Project){
  const value:Project={name:'Shared design',floors:project.floors.map((f,n)=>{

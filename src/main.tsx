@@ -2,9 +2,11 @@ import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
 import {type Item,type Project,create,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
-import {template,challenges} from './templates'
+import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
+import {Challenge} from './Challenge'
+import {FloorActions} from './Floors'
 import {Plan,Symbol2D} from './Plan'
 import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/600.css'
@@ -42,6 +44,10 @@ function App(){
  update({anchor:{...item.anchor,fraction:x/edge.w-.5}})
  }
  function commit(next:Project){
+ if(next.floors.reduce((sum,floor)=>sum+floor.items.length,0)>2000){
+ warn('This project has reached the 2,000-item limit.')
+ return
+ }
  history([...past.slice(-79),project]);redoList([]);set(next)
  }
  function apply(next:Project){
@@ -160,7 +166,7 @@ function App(){
  <button title="Add floor" disabled={project.floors.length>=20} onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>
  </section>
  <aside className={'right '+(panel==='properties'?'open':'')}>
- {challenges[project.name]&&<p className="challenge">{challenges[project.name]}</p>}<h2>Properties</h2>
+ <Challenge project={project}/><div className="inspector"><h2>Properties</h2>{item&&<button onClick={()=>select(undefined)}>Done</button>}</div>
  {item?<div key={item.id}>
  <label>Name<input maxLength={120} value={item.name} onChange={e=>update({name:e.target.value})}/></label>
  <div className="row">
@@ -183,7 +189,11 @@ function App(){
  {item.cost>0&&<p>Estimated {money(item.cost)}</p>}
  </div>:<>
  <label>Floor name<input maxLength={120} value={f.name} onChange={e=>edit({name:e.target.value})}/></label>
- <Field label="Ceiling height · m" value={f.height} min={1} max={10} change={height=>edit({height,items:items.map(i=>['Room','Wall'].includes(i.kind)?{...i,h:height}:i)})}/>
+ <Field label="Ceiling height · m" value={f.height} min={1} max={10} change={height=>edit({height,items:items.map(i=>['Room','Wall','Stairs'].includes(i.kind)?{...i,h:height}:roofs.includes(i.kind)?{...i,elevation:Math.max(0,i.elevation+height-f.height)}:i)})}/>
+ <FloorActions project={project} index={floor} change={(floors,index)=>{
+ if(floors.reduce((sum,floor)=>sum+floor.items.length,0)>2000){warn('This copy would exceed the 2,000-item limit.');return}
+ commit({...project,floors});level(index);select(undefined);remount(n=>n+1)
+ }}/>
  <h3>In this floor</h3>
  {items.map(i=><button className="list" key={i.id} onClick={()=>select(i.id)}><i style={{background:i.color}}/>{i.name}</button>)}
  </>}

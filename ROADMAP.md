@@ -10,7 +10,6 @@
 
 ## Editing priorities
 
-- Manage floor copies, deletion and reordering with reversible edits.
 - Improve the distinction between a shared wall and two adjacent room boundaries.
 - Support irregular room outlines and editable stairwell voids.
 
@@ -18,7 +17,7 @@
 
 - Improve surfaces, outdoor environments and detailed furniture silhouettes.
 - Support reusable viewpoints and recorded walkthroughs.
-- Improve challenge feedback and add visual template previews.
+- Add visual template previews.
 - Expand accessibility, mobile gesture tests and coverage across browser engines.
 
 See the [implementation log](PROGRESS.md) for verified results and the [launch notes](LAUNCH.md) for deployment status.

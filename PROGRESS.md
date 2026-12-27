@@ -39,3 +39,7 @@
 ## 2026-12-27T07:56:55Z
 
 - Added plan alignment guides for centers and edges, a wall-relative offset field for hosted openings, keyboard nudges, larger touch handles and screen-space panning. Seven tests passed including the new precision placement check.
+
+## 2026-12-27T07:58:04Z
+
+- Added floor duplication with independent opening IDs, reordering, deletion with undo, and progress checklists for all three challenges. Nine local checks passed, including challenge persistence and floor independence.

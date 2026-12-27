@@ -6,7 +6,7 @@ export type Item=Point & {
  facade?:string;anchor?:{id:string; side:number; fraction:number}
 }
 export type Floor={name:string;height:number;items:Item[]}
-export type Project={name:string;floors:Floor[]}
+export type Project={name:string;challenge?:string;floors:Floor[]}
 export const uid=()=>crypto.randomUUID()
 export const rad=(angle:number)=>angle*Math.PI/180
 export const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(n,max))

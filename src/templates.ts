@@ -126,5 +126,5 @@ export function template(name:string):Project{
  break
  case 'Dream bedroom':room('Bedroom',0,0,4,4)
  }
- return {name,floors}
+ return {name,floors,challenge:Object.hasOwn(challenges,name)?name:undefined}
 }
