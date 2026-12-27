@@ -8,7 +8,7 @@ The target address is https://chaimaaaouloul.github.io/DreamHouse/. The latest d
 
 1. Run the production build and Playwright suite using the [quick start](README.md#quick-start).
 2. Push the reviewed changes to main. To publish an existing commit after enabling Pages, run **Verify and publish DreamHouse** manually on main. [Workflow runs](https://github.com/ChaimaaAouloul/DreamHouse/actions/workflows/pages.yml)
-3. Confirm that CI builds the Vite site, tests the production preview in Chromium and uploads the dist artifact. The deploy job uses the github-pages environment.
+3. Confirm that CI builds the Vite site, tests the production preview in Chromium, Firefox and WebKit and uploads the dist artifact. The deploy job uses the github-pages environment.
 4. Open the deployment URL in a fresh browser profile. Check the app title, draw a room, reopen the page, and switch to 3D. Verify a shared link in another profile.
 5. Record the deployed commit and date in the progress log. If a release regresses, revert the offending change with a new commit and rerun the checks.
 

@@ -76,11 +76,11 @@ Open the local URL printed by Vite. A browser with WebGL 2 supports both views. 
 
 ```sh
 npm run build
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm test
 ```
 
-On a clean Linux runner, install browser dependencies with `npx playwright install --with-deps chromium`. Playwright starts the production preview automatically. The static output lives in `dist/`.
+On a clean Linux runner, install browser dependencies with `npx playwright install --with-deps chromium firefox webkit`. Playwright starts the production preview automatically. The static output lives in `dist/`.
 
 ## Scope and roadmap
 

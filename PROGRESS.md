@@ -61,3 +61,7 @@
 
 - Resumed after the session stopped advancing at 08:03 UTC. No commits were made during that gap. Confirmed origin/main at 20527ab and the successful verification run 52078729209. Pages and the public URL both returned 404.
 - Playwright downloaded Firefox and WebKit. Linux WebKit dependencies are missing locally. Next step is to validate alternate engines using supported browser dependencies.
+
+## 2026-12-27T11:55:41Z
+
+- Installed Playwright browser dependencies. All twelve Firefox and WebKit checks passed against the production preview, covering drawing, saved edits, keyboard placement, challenge state, floor operations, mobile layout, and modal keyboard focus. Added these engines to CI.

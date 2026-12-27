@@ -245,3 +245,18 @@ test('restore saved camera views after reload and mode changes',async({page})=>{
  await button(page,'Living room overview').click()
  await expect(button(page,'Walk')).toBeVisible()
 })
+
+test('modal focus stays in the template picker and returns to the opener',async({page})=>{
+ await page.goto('/')
+ const opener=page.getByTitle('New design')
+ await opener.focus()
+ await page.keyboard.press('Enter')
+ const dialog=page.getByRole('dialog')
+ await expect(dialog).toBeVisible()
+ await expect(dialog.getByTitle('Close')).toBeFocused()
+ await page.keyboard.press('Tab')
+ await expect(dialog.getByRole('button',{name:'Empty project'})).toBeFocused()
+ await page.keyboard.press('Escape')
+ await expect(dialog).toHaveCount(0)
+ await expect(opener).toBeFocused()
+})
