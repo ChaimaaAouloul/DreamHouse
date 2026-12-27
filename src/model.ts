@@ -67,11 +67,10 @@ export function resolve(items:Item[]){
  return items.map(i=>{
  const a=i.anchor
  if(!a)return i
- const parent=items.find(p=>p.id===a.id)
- const edge=parent&&edges(parent)[a.side]
+ const edge=hostEdge(i,items)
  if(!edge)return i
  const w=Math.min(edge.w,i.w),x=clamp(a.fraction*edge.w,(w-edge.w)/2,(edge.w-w)/2)
- const elevation=Math.min(i.elevation,edge.h-.05)
+ const elevation=Math.max(0,Math.min(i.elevation,edge.h-.05))
  return {...i,...world({x,y:0},edge),angle:edge.angle,w,d:edge.d+.02,h:Math.min(i.h,edge.h-elevation),elevation}
  })
 }
@@ -110,4 +109,37 @@ export function bounds(items:Item[]){
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y)
  if(!points.length)return {x:0,y:0,w:10,d:7}
  return {x:(Math.max(...xs)+Math.min(...xs))/2,y:(Math.max(...ys)+Math.min(...ys))/2,w:Math.max(...xs)-Math.min(...xs),d:Math.max(...ys)-Math.min(...ys)}
+}
+
+export function hostEdge(item:Item,items:Item[]){
+ const anchor=item.anchor
+ const parent=items.find(candidate=>candidate.id===anchor?.id)
+ return parent&&anchor?edges(parent)[anchor.side]:undefined
+}
+
+export function align(item:Item,items:Item[],tolerance:number){
+ const moving=bounds([item])
+ const guides:Partial<Point>={}
+ const adjustment={x:0,y:0}
+ const error={x:tolerance,y:tolerance}
+ for(const other of items){
+ if(other.id===item.id||other.anchor?.id===item.id||roofs.includes(other.kind))continue
+ const box=bounds([other])
+ for(const axis of ['x','y'] as const){
+ const dim=axis==='x'?'w':'d'
+ for(const source of [-.5,0,.5]){
+ for(const target of [-.5,0,.5]){
+ if((source===0)!==(target===0))continue
+ const guide=box[axis]+target*box[dim]
+ const delta=guide-moving[axis]-source*moving[dim]
+ if(Math.abs(delta)<error[axis]){
+ error[axis]=Math.abs(delta)
+ adjustment[axis]=delta
+ guides[axis]=guide
+ }
+ }
+ }
+ }
+ }
+ return {item:{...item,x:item.x+adjustment.x,y:item.y+adjustment.y},guides}
 }

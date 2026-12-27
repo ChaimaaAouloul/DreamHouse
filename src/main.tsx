@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
-import {type Item,type Project,create,categories,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {type Item,type Project,create,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template,challenges} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
@@ -34,6 +34,13 @@ function App(){
  const [status,notify]=useState('Saved locally')
  const f=project.floors[floor]??project.floors[0]
  const items=resolve(f.items),item=items.find(i=>i.id===selected)
+ const edge=item&&hostEdge(item,items)
+ const offset=item&&edge?local(item,edge).x+edge.w/2-item.w/2:0
+ function adjustOpening(distance:number){
+ if(!item?.anchor||!edge)return
+ const x=clamp(distance,0,edge.w-item.w)+item.w/2
+ update({anchor:{...item.anchor,fraction:x/edge.w-.5}})
+ }
  function commit(next:Project){
  history([...past.slice(-79),project]);redoList([]);set(next)
  }
@@ -78,7 +85,8 @@ function App(){
  function update(props:Partial<Item>){save(items.map(i=>i===item?{...i,...props}:i))}
  function remove(){if(item){save(items.filter(i=>i!==item&&i.anchor?.id!==selected));select(undefined)}}
  function put(i:Item){
- if(opening(i)){i=attach(i,items);if(!i.anchor){notify('Draw a room or wall first');return}}
+ if(items.length>=2000){warn('Item limit reached. Start a new design or remove an item.');return}
+ if(opening(i)){i=attach(i,items);if(!i.anchor){warn('Draw a room or wall first');return}}
  save([...items,i]);select(i.id);setTool('Select');toggle('')
  }
  function duplicate(){if(item)put({...item,id:uid(),x:item.x+.5,y:item.y+.5})}
@@ -86,6 +94,15 @@ function App(){
  function key(e:KeyboardEvent){
  if(library)return
  if((e.target as HTMLElement).matches('input,select,textarea'))return
+ if(item&&!three&&e.key.startsWith('Arrow')){
+ e.preventDefault()
+ const step=e.shiftKey?.01:snap?.1:.05
+ const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft')
+ const dy=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp')
+ if(edge)adjustOpening(offset+(dx||dy)*step)
+ else update({x:round(item.x+dx*step),y:round(item.y+dy*step)})
+ return
+ }
  if(e.key==='Escape'){select(undefined);setTool('Select');toggle('')}
  if(e.key==='Delete'||e.key==='Backspace')remove()
  if(e.ctrlKey||e.metaKey){
@@ -121,7 +138,14 @@ function App(){
  <div className="cards">{(query?Object.values(categories).flat().filter(k=>k.toLowerCase().includes(query.toLowerCase())):categories[category]).map(kind=>{
  const i=create(kind,0,0,{elevation:roofs.includes(kind)?f.height:kind==='Painting'?1:kind==='Window'?.85:0})
  if(kind==='Stairs')i.h=f.height
- return <button key={kind} onClick={()=>put(i)}><svg viewBox={[-.25,-.25,i.w+.5,i.d+.5].join(' ')} stroke="#3a4639" strokeWidth=".025"><Symbol2D i={i}/></svg>{kind}</button>
+ return <button key={kind} onClick={()=>{
+ const target=item??items.find(i=>i.kind==='Room')
+ if(target){
+ i.x=target.x;i.y=target.y
+ if(opening(i)&&target.kind==='Room')i.y-=target.d/2
+ }
+ put(i)
+ }}><svg viewBox={[-.25,-.25,i.w+.5,i.d+.5].join(' ')} stroke="#3a4639" strokeWidth=".025"><Symbol2D i={i}/></svg>{kind}</button>
  })}</div>
  </aside>
  <section>
@@ -151,6 +175,7 @@ function App(){
  return !opening(item)||['w','h'].includes(k)
  }).map(k=><Field key={k} label={({w:'Width',d:'Depth',h:'Height',angle:'Angle °',thickness:'Walls',x:'X',y:'Y',elevation:'Lift'})[k]} value={item[k]} min={k==='angle'?-360:['x','y'].includes(k)?-100:k==='elevation'?0:.01} max={k==='angle'?360:100} change={v=>update({[k]:v})}/>)}
  </div>
+ {edge&&<Field label="Offset from wall start · m" value={offset} min={0} max={edge.w-item.w} change={adjustOpening}/>}
  <h3>Finish</h3>
  <label>Material<select value={item.material} onChange={e=>update({material:e.target.value})}>{materials.map(m=><option key={m}>{m}</option>)}</select></label>
  <label>Color<input type="color" value={item.color} onChange={e=>update({color:e.target.value})}/></label>

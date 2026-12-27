@@ -41,6 +41,8 @@ New designs also include a luxury mansion, small apartment, tiny house, Scandina
 | Select or move | Click or drag an object in 2D |
 | Pan or zoom | Drag empty space or use the zoom toolbar |
 | Measure | Drag with Measure active |
+| Nudge | Arrow keys in plan view. Shift + arrows moves 1 cm. Doors and windows slide along their host. |
+| Align | With snapping enabled, drag near a matching center or edge. Hold Alt to suppress alignment guides. |
 | Rotate 90° | R |
 | Duplicate | Ctrl or Cmd + D |
 | Delete | Delete or Backspace |

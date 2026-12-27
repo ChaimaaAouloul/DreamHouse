@@ -1,6 +1,6 @@
 import {useState,useRef,useLayoutEffect,type PointerEvent} from 'react'
 import {Minus,Plus,Scan} from 'lucide-react'
-import {type Item,type Point,local,bounds,roofs,opening,round,create,attach,resolve} from './model'
+import {type Item,type Point,align,local,bounds,roofs,opening,round,create,attach,resolve} from './model'
 
 export function Symbol2D({i}:{i:Item}){
  const {w,d,color,kind}=i
@@ -28,15 +28,16 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  const fit=Math.min(1,10/(box.w+1),6/(box.d+1))
  const [zoom,setZoom]=useState(fit)
  const [center,pan]=useState<Point>(box)
+ const [guides,guide]=useState<Partial<Point>>({})
  const [draft,preview]=useState<Item>()
  const [measure,ruler]=useState<[Point,Point]>()
- const drag=useRef<{start:Point;initial?:Item;mode:string;center:Point;id:number}|null>(null)
+ const drag=useRef<{start:Point;initial?:Item;mode:string;screen:Point;center:Point;id:number}|null>(null)
  useLayoutEffect(()=>{
  const observer=new ResizeObserver(([e])=>setSize([e.contentRect.width,e.contentRect.height]))
  observer.observe(svg.current!)
  return ()=>observer.disconnect()
  },[])
- const scale=Math.min(size[0]/12,size[1]/9)*zoom
+ const scale=Math.max(.001,Math.min(size[0]/12,size[1]/9)*zoom)
  const width=size[0]/scale,depth=size[1]/scale
  const grid=(n:number)=>snap?Math.round(n*10)/10:round(n)
  function point(e:PointerEvent){
@@ -51,17 +52,21 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  svg.current!.setPointerCapture(e.pointerId)
  if(mode==='Select'){select(id);mode=initial?'Move':'Pan'}
  if(mode==='Measure')ruler([start,start]);else ruler(undefined)
- drag.current={start,initial,mode,center,id:e.pointerId}
+ drag.current={start,initial,mode,center,screen:{x:e.clientX,y:e.clientY},id:e.pointerId}
  }
  function move(e:PointerEvent){
  const state=drag.current
  if(!state||state.id!==e.pointerId)return
  const {start,initial,mode}=state,p=point(e)
  const dx=p.x-start.x,dy=p.y-start.y
- if(mode==='Pan'){pan({x:state.center.x-dx+center.x-state.center.x,y:center.y-dy});return}
+ if(mode==='Pan'){pan({x:state.center.x-(e.clientX-state.screen.x)/scale,y:state.center.y-(e.clientY-state.screen.y)/scale});return}
  if(mode==='Measure'){ruler([start,p]);return}
  if(initial){
  let item={...initial,x:grid(initial.x+dx),y:grid(initial.y+dy)}
+ if(mode==='Move'&&snap&&!opening(initial)&&!e.altKey){
+ const aligned=align(item,items,Math.min(.12,7/scale))
+ item=aligned.item;guide(aligned.guides)
+ }else guide({})
  if(mode==='Resize'){
  const q=local(p,initial)
  item={...initial,w:Math.max(.1,grid(2*Math.abs(q.x))),d:Math.max(.1,grid(2*Math.abs(q.y)))}
@@ -77,6 +82,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  const state=drag.current
  if(!state||state.id!==e.pointerId)return
  drag.current=null
+ guide({})
  if(draft&&draft.w>=.1&&draft.d>=.05){
  save(state.initial?items.map(i=>i.id===draft.id?draft:i):[...items,draft])
  select(draft.id);setTool('Select')
@@ -87,7 +93,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
  const changeZoom=(factor:number)=>setZoom(z=>Math.min(8,Math.max(.15,z*factor)))
  return <>
- <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=null;preview(undefined)}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
+ <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=null;guide({});preview(undefined)}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
  <defs>
  <pattern id="grid" width=".5" height=".5" patternUnits="userSpaceOnUse"><circle cx=".25" cy=".25" r=".014" fill="#98aaa4"/></pattern>
  <pattern id="Wood" width="1.3" height=".22" patternUnits="userSpaceOnUse"><path d="M0 0H1.3M0 0V.22" stroke="#72533838" strokeWidth=".012"/></pattern>
@@ -100,10 +106,14 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  <Symbol2D i={i}/>
  {selected===id&&<g className="selection" stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
  {!opening(i)&&tool==='Select'&&<>
- <path d={'M'+w/2+' 0v-.5'}/><circle cx={w/2} cy={-.5} r=".12" onPointerDown={e=>down(e,id,'Rotate')}/>
- <circle cx={w} cy={d} r=".12" onPointerDown={e=>down(e,id,'Resize')}/>
+ <path d={'M'+w/2+' 0v-.5'}/><circle cx={w/2} cy={-.5} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Rotate')}/>
+ <circle cx={w} cy={d} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Resize')}/>
  <text x={w/2} y={d+.38} fill="#176954" stroke="none" textAnchor="middle" fontSize=".23">{round(w)} × {round(d)} m</text></>}</g>}
  </g>})}
+ <g stroke="#008565" strokeDasharray=".11 .08" strokeWidth={1.5/scale} pointerEvents="none">
+ {guides.x!==undefined&&<line x1={guides.x} x2={guides.x} y1={center.y-depth/2} y2={center.y+depth/2}/>}
+ {guides.y!==undefined&&<line y1={guides.y} y2={guides.y} x1={center.x-width/2} x2={center.x+width/2}/>}
+ </g>
  {measure&&<g><line x1={measure[0].x} x2={measure[1].x} y1={measure[0].y} y2={measure[1].y} stroke="#c25629" strokeWidth=".045"/><text x={measure[1].x} y={measure[1].y-.16} fill="#c25629" fontSize=".3">{round(Math.hypot(measure[1].x-measure[0].x,measure[1].y-measure[0].y))} m</text></g>}
  </svg>
  <div className="zoom bar"><button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{const box=bounds(items);pan(box);setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))}}><Scan/></button></div></>

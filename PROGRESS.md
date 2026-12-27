@@ -35,3 +35,7 @@
 - Actions verification passed. The deployment job returned Not Found during configure-pages. Added an explicit publishing-source check to report the disabled site while keeping build and test jobs active.
 - Captured 2D and 3D editor screenshots, four gallery views and a 44-frame orbit animation. Adjusted tree placement in the riad after reviewing its render.
 - Added launch instructions, roadmap, MIT license, quick start and design limitations.
+
+## 2026-12-27T07:56:55Z
+
+- Added plan alignment guides for centers and edges, a wall-relative offset field for hosted openings, keyboard nudges, larger touch handles and screen-space panning. Seven tests passed including the new precision placement check.

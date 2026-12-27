@@ -10,7 +10,6 @@
 
 ## Editing priorities
 
-- Add alignment controls, keyboard nudging and precision placement for openings.
 - Manage floor copies, deletion and reordering with reversible edits.
 - Improve the distinction between a shared wall and two adjacent room boundaries.
 - Support irregular room outlines and editable stairwell voids.
