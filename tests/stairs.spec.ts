@@ -37,5 +37,5 @@ test('upper suite shows stairwell and adjusted floor area in the plan',async({pa
  await expect(page.locator('#plan [aria-label="Stairwell"]')).toBeVisible()
  await expect(page.locator('#plan [data-name="Lounge"]')).toContainText('31.26 m²')
  await page.getByRole('button',{name:'3D',exact:true}).click()
- await expect(page.locator('.scene canvas')).toBeVisible()
+ await expect(page.locator('.scene canvas')).toBeVisible({timeout:15000})
 })

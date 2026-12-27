@@ -81,3 +81,7 @@
 ## 2026-12-27T12:03:15Z
 
 - All 29 checks passed locally after the focus fix. Three more stairwell tests passed on the rebuilt preview, including the Luxury mansion upper lounge at 31.26 m², rotated stairs, overlapping footprints, and concave room boundaries. Openings crossing a wall remain unsupported.
+
+## 2026-12-27T12:05:58Z
+
+- The full suite caught a stale SVG assertion after adding stairwells. The test now verifies the six drawn vertices before and after reload. Allowed 15 seconds for the upper suite WebGL canvas under concurrent rendering. All four focused geometry checks passed. Pages still returns HTTP 404.

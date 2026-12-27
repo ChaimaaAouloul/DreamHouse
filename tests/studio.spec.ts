@@ -211,7 +211,7 @@ test('draw an irregular floor plan and preserve its measured area',async({page})
  await page.mouse.click(box.x+box.width*x,box.y+box.height*y)
  }
  await button(page,'Finish').click()
- await expect(page.locator('#plan [data-name=Room] polygon')).toHaveCount(2)
+ await expect.poll(()=>page.locator('#plan [data-name=Room] polygon').evaluate((shape:SVGPolygonElement)=>shape.points.length)).toBe(6)
  const handle=page.getByLabel('Corner 1',{exact:true})
  const grip=(await handle.boundingBox())!
  const before=(await page.locator('footer span').first().innerText()).split(' ')[0]
@@ -225,7 +225,7 @@ test('draw an irregular floor plan and preserve its measured area',async({page})
  await button(page,'3D').click()
  await expect(page.locator('.scene canvas')).toBeVisible()
  await page.reload()
- await expect(page.locator('#plan [data-name=Room] polygon')).toHaveCount(2)
+ await expect.poll(()=>page.locator('#plan [data-name=Room] polygon').evaluate((shape:SVGPolygonElement)=>shape.points.length)).toBe(6)
  await expect(page.locator('footer')).toContainText(area)
 })
 
