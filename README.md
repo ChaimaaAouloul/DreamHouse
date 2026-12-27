@@ -63,7 +63,7 @@ Stairs automatically cut a dashed opening in the room above when their top reach
 - **Design links** encode a copy in the URL fragment and replace custom project, floor and object names. Anyone with a link can read the geometry and finishes. Changes to a shared copy stay independent.
 - **SVG** exports the active floor from 2D. **PNG** captures the current design in landscape, square, portrait or 1080 × 1920 Story format. Portrait and Story stack comparisons vertically. Images can include room labels. Review them before posting.
 - **Walkthroughs** record the 3D canvas without audio. Use the video control, orbit or walk, then stop to download a WebM or MP4 file when your browser supports capture.
-- **Camera views** store named orbit or walk positions per floor. Saved views return with the project after a reload.
+- **Camera views** store named orbit or walk positions per floor. Saved views return with the project after a reload. In Walk mode, save at least two views on the same floor and choose **Play walkthrough** to follow them in order. Press Escape or move the camera to stop. Start recording before playback to export the tour.
 
 ## Quick start
 

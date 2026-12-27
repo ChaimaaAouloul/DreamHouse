@@ -117,3 +117,8 @@
 ## 2026-12-27T17:55:17Z
 
 - Recovery passed on all three engines. Compact backups now allow 12 MB while links retain the 2 MB decoded limit. A test restored 2,000 polygon rooms and Unicode labels. Tall floor plans use at most 1,600 pixels on their longest side. Verified downloaded SVG and Story PNG dimensions, normal imports, and link privacy.
+
+## 2026-12-27T17:59:41Z
+
+- All 43 export-release checks passed locally. GitHub Actions verified f5c80de and uploaded the build. Deploy was skipped because Pages is disabled.
+- Walk mode now animates between saved eye-level views on the active floor. Chromium recorded a guided walkthrough, verified Escape cancellation and checked the final saved pose. The interpolation test covered crossing the angle boundary.

@@ -1,3 +1,4 @@
+import {walkPose} from './walkthrough'
 import {cutaway} from './walls'
 import {stairwells} from './stairwells'
 import {useEffect,useRef,useState} from 'react'
@@ -202,6 +203,20 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  const building=useRef(new T.Group())
  const highlight=useRef<T.BoxHelper>(undefined)
  const [walk,setWalk]=useState(false)
+ const [playing,setPlaying]=useState(false)
+ const route=useRef<{views:Viewpoint[];start?:number}>(undefined)
+ const walkViews=project.floors[floor].viewpoints?.filter(view=>view.walk)??[]
+ function stopPlayback(){
+ route.current=undefined
+ setPlaying(false)
+ }
+ function play(){
+ if(walkViews.length<2)return
+ keys.current.clear()
+ route.current={views:walkViews}
+ setPlaying(true)
+ invalidate.current()
+ }
  const [light,setLight]=useState<Lighting>('Daylight')
  const [cut,setCut]=useState(true)
  const [error,setError]=useState(false)
@@ -218,6 +233,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  current.current=project
  const base=project.floors.slice(0,floor).reduce((s,f)=>s+f.height,0)
  useEffect(()=>{
+ stopPlayback()
  const root=mount.current!
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(48,1,.03,400)
  let renderer:T.WebGLRenderer
@@ -247,7 +263,9 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  const code=e.key.toLowerCase()
  if(e.type==='keyup'){held.delete(code);return}
  if(!walk||(e.target as HTMLElement).matches('input,select,textarea')||document.querySelector('dialog[open]'))return
+ if(code==='escape'&&route.current)stopPlayback()
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(code)){
+ stopPlayback()
  e.preventDefault();held.add(code);invalidate.current()
  }
  }
@@ -257,7 +275,19 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  request=0
  const speed=Math.min(.05,(time-last)/1000)*3
  last=time
- if(walk&&held.size){
+ const trip=route.current
+ if(walk&&trip){
+ trip.start??=time
+ const progress=(time-trip.start)/3500
+ const lastIndex=trip.views.length-1
+ const segment=Math.min(Math.floor(progress),lastIndex-1)
+ const pose=walkPose(trip.views[segment],trip.views[segment+1],progress-segment)
+ const [x,y,z]=pose.position
+ camera.position.set(x,base+y,z)
+ camera.rotation.set(pose.pitch,pose.yaw,0,'YXZ')
+ if(progress>=lastIndex)stopPlayback()
+ else invalidate.current()
+ }else if(walk&&held.size){
  const forward=Number(held.has('w')||held.has('arrowup'))-Number(held.has('s')||held.has('arrowdown'))
  const right=Number(held.has('d')||held.has('arrowright'))-Number(held.has('a')||held.has('arrowleft'))
  camera.position.add(new T.Vector3(right,0,-forward).normalize().applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(speed))
@@ -380,7 +410,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  function cancelDrag(e:KeyboardEvent){if(drag&&e.key==='Escape'){e.stopImmediatePropagation();finishDrag(false)}}
  window.addEventListener('keydown',cancelDrag,true)
  let start=[0,0]
- canvas.onpointerdown=e=>{start=[e.clientX,e.clientY];if(walk)canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointerdown=e=>{if(route.current)stopPlayback();start=[e.clientX,e.clientY];if(walk)canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
  if(drag?.pointer===e.pointerId){
  const point=groundPoint(e)
@@ -446,17 +476,20 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  },[project.floors,floor,cut,walk,selected])
  return <><div className="scene" ref={mount}>{error&&<p>3D needs WebGL 2. Enable hardware acceleration or use the 2D plan.</p>}</div>
  {!error&&<Viewpoints views={project.floors[floor].viewpoints??[]} change={saveViews} capture={()=>getView.current?.()} open={view=>{
+ stopPlayback()
  if(view.walk!==walk){pending.current=view;setWalk(view.walk)}
  else applyView.current?.(view)
  }}/> }
  {!error&&<Tour key={floor+':'+walk+':'+base} canvas={()=>mount.current?.querySelector('canvas')??null} redraw={()=>invalidate.current()}/>}
  <div className="zoom bar">
- <button title="Reset camera" onClick={()=>resetCamera.current()}><Scan/></button>
+ <button title="Reset camera" onClick={()=>{stopPlayback();resetCamera.current()}}><Scan/></button>
  <button onClick={()=>setWalk(!walk)}>{walk?<Orbit/>:<Footprints/>}{walk?'Orbit':'Walk'}</button>
  {!walk&&<button aria-pressed={cut} onClick={()=>setCut(!cut)}>Cutaway</button>}
  <select aria-label="Lighting" value={light} onChange={e=>setLight(e.target.value as Lighting)}>{Object.keys(presets).map(t=><option key={t}>{t}</option>)}</select>
  </div>{walk&&<>
- <div className="hint">WASD to move · Drag to look</div>
- <div className="directions">{Object.entries(directions).map(([key,label])=><button key={key} title={label} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.current.add(key);invalidate.current()}} onLostPointerCapture={()=>keys.current.delete(key)}>{key.toUpperCase()}</button>)}</div>
+ {playing?<button className="hint" onClick={stopPlayback}>Stop playback</button>:
+ walkViews.length>=2?<button className="hint" onClick={play}>Play walkthrough</button>:
+ <div className="hint">WASD to move · Drag to look</div>}
+ <div className="directions">{Object.entries(directions).map(([key,label])=><button key={key} title={label} onPointerDown={e=>{stopPlayback();e.currentTarget.setPointerCapture(e.pointerId);keys.current.add(key);invalidate.current()}} onLostPointerCapture={()=>keys.current.delete(key)}>{key.toUpperCase()}</button>)}</div>
  </>}</>
 }
