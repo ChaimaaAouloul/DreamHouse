@@ -104,3 +104,8 @@
 
 - All 37 touch-release checks passed locally and GitHub Actions verified ee61430. Pages still awaits activation.
 - 3D selection now updates the outline while retaining the rendered building geometry and textures. A Chromium regression detected the visual highlight with zero new 2D texture contexts. Direct movement and placement still passed.
+
+## 2026-12-27T17:53:34Z
+
+- Resumed after an interruption. No pushes between 12:17 UTC and this checkpoint. Verified origin/main at dd9448e and 38 passing local tests. GitHub Actions run 52107283410 verified the build. GitHub reports has_pages=false and the public URL returns HTTP 404.
+- Next: make local recovery work when IndexedDB is unavailable and check large backups and image sizes.
