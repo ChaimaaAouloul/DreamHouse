@@ -2,7 +2,7 @@ import {totalArea} from './stairwells'
 import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
-import {defaultEnvironment,terrainColors,type Environment,type Point,type Item,type Project,create,edges,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {defaultEnvironment,terrainColors,type Environment,type Point,type Item,type Project,create,edges,bounds,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
@@ -31,7 +31,13 @@ function App(){
  const [past,history]=useState<Project[]>([]),[future,redoList]=useState<Project[]>([])
  const [floor,level]=useState(0),[selected,select]=useState<string>()
  const [tool,setTool]=useState('Select'),[snap,grid]=useState(true),[three,view]=useState(false)
- const [dark,theme]=useState(false),[panel,toggle]=useState('')
+ const [dark,theme]=useState(()=>{
+ try{return localStorage.getItem('dreamhouse-theme')==='dark'}catch{return false}
+ })
+ const [panel,toggle]=useState('')
+ useEffect(()=>{
+ try{localStorage.setItem('dreamhouse-theme',dark?'dark':'light')}catch{/* Theme remains available during this visit. */}
+ },[dark])
  const [category,categorySet]=useState('Furniture')
  const [query,search]=useState('')
  const [library,show]=useState('')
@@ -108,11 +114,14 @@ function App(){
  const target=item??items.find(i=>i.kind==='Room')
  const pointOnWall=target&&edges(target)[0]
  const i=create(kind,0,0)
- const start=point??(opening(i)&&pointOnWall?pointOnWall:target)
+ const structure=kind==='Room'||kind==='Wall'
+ const outline=structure&&items.length?bounds(items):undefined
+ const adjacent=outline?{x:outline.x+(outline.w+i.w)/2,y:outline.y}:undefined
+ const start=point??adjacent??(opening(i)&&pointOnWall?pointOnWall:target)
  if(start)Object.assign(i,snapPoint(start,snap))
  if(roofs.includes(kind))i.elevation=f.height
  if(kind==='Painting')i.elevation=1
- if(kind==='Stairs')i.h=f.height
+ if(structure||kind==='Stairs')i.h=f.height
  put(i)
  }
  function duplicate(){if(item)put({...item,id:uid(),x:item.x+.5,y:item.y+.5})}
@@ -159,18 +168,18 @@ function App(){
  <button title="Export & Share" onClick={()=>show('Export & Share')}><Share2/></button>
  <button title="Undo" disabled={!past.length} onClick={undo}><Undo2/></button>
  <button title="Redo" disabled={!future.length} onClick={redo}><Redo2/></button>
- <button title="Change theme" onClick={()=>theme(!dark)}>{dark?<Sun/>:<Moon/>}</button>
+ <button title="Change theme" aria-pressed={dark} onClick={()=>theme(!dark)}>{dark?<Sun/>:<Moon/>}</button>
  </header>
- <aside className={panel==='catalog'?'open':''}>
+ <aside aria-label="Furniture and building catalog" className={panel==='catalog'?'open':''}>
  <h2>Catalog</h2>
  <input className="search" type="search" placeholder="Find an item" aria-label="Search catalog" value={query} onChange={e=>search(e.target.value)}/>
  <div className="tabs">{Object.keys(categories).map(c=><button key={c} aria-pressed={c===category&&!query} onClick={()=>{categorySet(c);search('')}}>{c}</button>)}</div>
  <div className="cards">{(query?kinds.filter(k=>k.toLowerCase().includes(query.toLowerCase())):categories[category]).map(kind=>{
  const i=create(kind,0,0)
- return <button key={kind} draggable onDragStart={e=>{
+ return <button key={kind} aria-label={kind==='Room'||kind==='Wall'?'Add '+kind.toLowerCase():undefined} draggable onDragStart={e=>{
  e.dataTransfer.setData(catalogType,kind)
  e.dataTransfer.effectAllowed='copy'
- }} onClick={()=>place(kind)}><svg viewBox={[-.25,-.25,i.w+.5,i.d+.5].join(' ')} stroke="#3a4639" strokeWidth=".025"><Symbol2D i={i}/></svg>{kind}</button>
+ }} onClick={()=>place(kind)}><svg aria-hidden="true" viewBox={[-.25,-.25,i.w+.5,i.d+.5].join(' ')} stroke="#3a4639" strokeWidth=".025"><Symbol2D i={i}/></svg>{kind}</button>
  })}</div>
  </aside>
  <section>
@@ -222,10 +231,10 @@ function App(){
  {items.map(i=><button className="list" key={i.id} onClick={()=>select(i.id)}><i style={{background:i.color}}/>{i.name}</button>)}
  </>}
  </aside>
- <footer><button title="Catalog" onClick={()=>toggle(panel==='catalog'?'':'catalog')}><Armchair/></button>
+ <footer><button title="Catalog" aria-expanded={panel==='catalog'} onClick={()=>toggle(panel==='catalog'?'':'catalog')}><Armchair/></button>
  <span>{round(area)} m² total</span><span>{money(all.reduce((s,i)=>s+i.cost,0))} estimated</span>
  <div className="spacer"/><small>Concept design only · Dimensions in meters</small>
- <button title="Properties" onClick={()=>toggle(panel==='properties'?'':'properties')}><SlidersHorizontal/></button></footer>
+ <button title="Properties" aria-expanded={panel==='properties'} onClick={()=>toggle(panel==='properties'?'':'properties')}><SlidersHorizontal/></button></footer>
  {library&&<Library mode={library} close={()=>show('')} current={project} {...{items,id,open,before}} capture={()=>frame(items)}/>}
  </main>
 }

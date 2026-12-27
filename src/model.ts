@@ -118,7 +118,7 @@ export function solids(edge:Item,items:Item[]){
  return result
 }
 export const categories:Record<string,string[]>={
- Build:['Door','Window','Stairs','Balcony','Gable roof','Flat roof'],
+ Build:['Room','Wall','Door','Window','Stairs','Balcony','Gable roof','Flat roof'],
  Furniture:['Sofa','Chair','Bed','Desk','Table','Bench','Wardrobe','Bookshelf'],
  Kitchen:['Counter','Fridge','Oven','Sink'],
  Bath:['Bath','Shower','Toilet','Mirror'],

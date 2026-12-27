@@ -122,3 +122,7 @@
 
 - All 43 export-release checks passed locally. GitHub Actions verified f5c80de and uploaded the build. Deploy was skipped because Pages is disabled.
 - Walk mode now animates between saved eye-level views on the active floor. Chromium recorded a guided walkthrough, verified Escape cancellation and checked the final saved pose. The interpolation test covered crossing the angle boundary.
+
+## 2026-12-27T18:01:57Z
+
+- All 45 guided-tour release checks passed locally. Added keyboard placement of rooms and walls through the Build catalog, with editable dimensions and shared wall alignment. The theme persists on reload. Keyboard editing and mobile catalog tests passed on Chromium, Firefox and WebKit.
