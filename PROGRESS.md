@@ -15,3 +15,8 @@
 
 - Added IndexedDB storage, project duplication, validated JSON restore, self-contained shared links, SVG exports, and downloadable PNG layouts with before/after frames. Production build passed.
 - Next up: automated Chromium tests, a Pages workflow, and gallery screenshots.
+
+## 2026-12-27T07:49:59Z
+
+- Resumed after an interruption. Six automated checks passed before the interruption, including a WebGL walkthrough, shared links, storage, and a narrow-screen regression. Fixed horizontal overflow in the mobile header.
+- Added a build and test gate to the Pages workflow. Deployment requires Pages permission.
