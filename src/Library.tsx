@@ -25,7 +25,11 @@ export default function Library({mode,close,current,id,open,items,before,capture
  const [notice,setNotice]=useState('')
  const [format,setFormat]=useState('Landscape')
  const err=(e:unknown)=>setNotice(e instanceof Error?e.message:'Could not complete action')
- const refresh=()=>projects().then(setSaved).catch(err)
+ const [recoveryOnly,setRecoveryOnly]=useState(false)
+ const refresh=()=>projects().then(result=>{
+ setSaved(result.saved)
+ setRecoveryOnly(result.recoveryOnly)
+ }).catch(err)
  const filename=current.name.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')||'DreamHouse'
  useEffect(()=>{refresh()},[])
  function start(name:string){open(uid(),template(name));close()}
@@ -61,11 +65,12 @@ export default function Library({mode,close,current,id,open,items,before,capture
  {mode==='New design'&&<div className="choices">{['Empty project',...templates,'Dream bedroom'].map(name=><button key={name} onClick={()=>start(name)}><Thumbnail name={name}/>{name}<small>{challenges[name]}</small></button>)}</div>}
  {mode==='Projects'&&<>
  <label className="file"><Upload/> Import project<input type="file" accept=".json,application/json" onChange={load}/></label>
+ {recoveryOnly&&<p role="status">Project database unavailable. Only recovery copies are shown. Back up your work as JSON.</p>}
  <ul className="saved">{saved.map(({id:key,project,modified})=><li key={key}>
  <button onClick={()=>{open(key,project);close()}}><Thumbnail name={project.name} project={project}/>{project.name||'Untitled design'}{key===id&&' · Open'}</button>
  <small>{new Date(modified).toLocaleDateString()}</small>
  <button title="Duplicate project" onClick={()=>write(uid(),{...project,name:(project.name.slice(0,110)||'Untitled')+' copy'}).then(refresh).catch(err)}><Copy/></button>
- <button title="Delete project" disabled={key===id} onClick={()=>{if(confirm('Delete this design from this browser?'))erase(key).then(refresh).catch(err)}}><Trash2/></button>
+ <button title="Delete project" disabled={key===id||recoveryOnly} onClick={()=>{if(confirm('Delete this design from this browser?'))erase(key).then(refresh).catch(err)}}><Trash2/></button>
  </li>)}</ul>
  </>}
  {mode==='Export & Share'&&<div className="share-tools">

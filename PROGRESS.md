@@ -109,3 +109,7 @@
 
 - Resumed after an interruption. No pushes between 12:17 UTC and this checkpoint. Verified origin/main at dd9448e and 38 passing local tests. GitHub Actions run 52107283410 verified the build. GitHub reports has_pages=false and the public URL returns HTTP 404.
 - Next: make local recovery work when IndexedDB is unavailable and check large backups and image sizes.
+
+## 2026-12-27T17:54:11Z
+
+- Saved recovery copies can now be restored and listed while IndexedDB is unavailable. The library identifies recovery mode and disables deletion until the main store is accessible. Chromium verified immediate reload, furniture and project list recovery.

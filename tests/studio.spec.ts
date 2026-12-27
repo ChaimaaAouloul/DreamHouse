@@ -367,3 +367,20 @@ test('orbit selection reuses the rendered building textures',async({page})=>{
  await expect.poll(async()=>Buffer.compare(before,await canvas.screenshot())).not.toEqual(0)
  expect(await page.evaluate(()=>Reflect.get(window,'newTextureContexts'))).toBe(0)
 })
+
+test('recover the active design and list projects when IndexedDB is unavailable',async({page})=>{
+ await page.addInitScript(()=>{
+ Object.defineProperty(window,'indexedDB',{value:undefined})
+ })
+ await start(page,'Empty project')
+ await page.getByLabel('Project name').fill('Recovered studio')
+ await button(page,'Chair').click()
+ await expect(page.getByText('Saved in recovery storage')).toBeVisible()
+ await page.reload()
+ await expect(page.getByLabel('Project name')).toHaveValue('Recovered studio')
+ await expect(page.locator('#plan [data-name="Chair"]')).toHaveCount(1)
+ await page.getByTitle('Projects').click()
+ await expect(page.getByText(/Only recovery copies/)).toBeVisible()
+ await expect(page.getByRole('button',{name:/Recovered studio/})).toBeVisible()
+ await expect(page.getByTitle('Delete project').first()).toBeDisabled()
+})

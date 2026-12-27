@@ -10,11 +10,21 @@ const pending='dreamhouse-pending:'
 export async function write(id:string,project:Project){
  const entry={id,modified:Date.now(),project}
  const serialized=JSON.stringify(entry)
- try{localStorage.setItem(pending+id,serialized)}catch{/* IndexedDB may still have space. */}
+ let journaled=false
+ try{
+ localStorage.setItem(pending+id,serialized)
+ journaled=true
+ }catch{/* IndexedDB may still have space. */}
+ try{
  await set(prefix+id,entry)
+ }catch(error){
+ if(journaled)return 'Saved in recovery storage'
+ throw error
+ }
  try{
  if(localStorage.getItem(pending+id)===serialized)localStorage.removeItem(pending+id)
  }catch{/* Storage may be disabled. */}
+ return 'Saved locally'
 }
 function journal(id:string):Saved|undefined{
  try{
@@ -24,7 +34,13 @@ function journal(id:string):Saved|undefined{
 }
 export async function read(id:string){
  const unsaved=journal(id)
- const stored=await get<Saved>(prefix+id)
+ let stored:Saved|undefined
+ try{
+ stored=await get<Saved>(prefix+id)
+ }catch(error){
+ if(unsaved)return unsaved
+ throw error
+ }
  return unsaved&&(!stored||stored.modified<=unsaved.modified)?unsaved:stored
 }
 export async function erase(id:string){
@@ -33,14 +49,19 @@ export async function erase(id:string){
 }
 export async function projects(){
  const list=new Map<string,Saved>()
+ let recoveryOnly=false
+ try{
  for(const [key,entry] of await entries())if(String(key).startsWith(prefix))list.set(entry.id,entry)
+ }catch{
+ recoveryOnly=true
+ }
  try{
  for(const key of Object.keys(localStorage))if(key.startsWith(pending)){
  const entry=journal(key.slice(pending.length))
  if(entry&&entry.modified>=(list.get(entry.id)?.modified??0))list.set(entry.id,entry)
  }
  }catch{/* Entries from IndexedDB are still available. */}
- return [...list.values()].sort((a,b)=>b.modified-a.modified)
+ return {saved:[...list.values()].sort((a,b)=>b.modified-a.modified),recoveryOnly}
 }
 const maxFile=2_000_000
 const numeric=['x','y','w','d','h','angle','thickness','elevation','cost'] as const

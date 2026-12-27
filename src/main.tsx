@@ -78,9 +78,16 @@ function App(){
  useLayoutEffect(()=>{
  if(!ready)return
  let active=true
- try{localStorage.setItem('dreamhouse-active',id)}catch{notify('Could not remember the active design')}
+ let remembered=true
+ try{localStorage.setItem('dreamhouse-active',id)}catch{remembered=false}
  notify('Saving…')
- write(id,project).then(()=>{if(active)notify('Saved locally')}).catch(()=>{if(active)warn('Local save failed. Back up your design as JSON.')})
+ write(id,project).then(message=>{
+ if(active)notify(remembered?message:'Saved · Reopen from Projects')
+ }).catch(()=>{
+ if(!active)return
+ notify('Unsaved')
+ warn('Local save failed. Back up your design as JSON.')
+ })
  return ()=>{active=false}
  },[project,id,ready])
  function open(id:string,next:Project){
