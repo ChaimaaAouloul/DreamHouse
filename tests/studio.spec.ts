@@ -277,3 +277,29 @@ test('drop furniture onto both surfaces and restore it in the shared plan',async
  await expect(page.locator('#plan [data-name="Sofa"]')).toHaveCount(0)
  await expect(page.locator('#plan [data-name="Chair"]')).toHaveCount(1)
 })
+
+test('drag selected sofa in orbit, cancel a move and undo in plan',async({page})=>{
+ await start(page,'Empty project')
+ await button(page,'Sofa').click()
+ await button(page,'3D').click()
+ const canvas=page.locator('.scene canvas')
+ await expect(canvas).toBeVisible()
+ const box=(await canvas.boundingBox())!
+ const x=box.x+box.width/2,y=box.y+box.height/2-15
+ const field=page.getByLabel('X',{exact:true})
+ for(const cancel of [true,false]){
+ await page.mouse.move(x,y)
+ await page.mouse.down()
+ await page.mouse.move(x+95,y,{steps:4})
+ if(cancel)await page.keyboard.press('Escape')
+ await page.mouse.up()
+ if(cancel)await expect(field).toHaveValue('0')
+ }
+ await expect(field).not.toHaveValue('0')
+ const moved=await field.inputValue()
+ await button(page,'2D').click()
+ await expect(field).toHaveValue(moved)
+ await page.getByTitle('Undo').click()
+ await page.locator('#plan [data-name="Sofa"]').click()
+ await expect(field).toHaveValue('0')
+})

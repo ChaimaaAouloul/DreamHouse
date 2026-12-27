@@ -6,7 +6,7 @@ import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,edges,solids,rad} from './model'
-import {type EditorProps,catalogType,droppedKind} from './placement'
+import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
 function model(i:Item){
@@ -185,7 +185,9 @@ function createBuilding(project:Project,floor:number,cut:boolean,selected?:strin
  return root
 }
 
-export default function Scene({project,floor,select,selected,saveViews,place}:Props){
+export default function Scene({project,floor,select,saveViews,place,save,selected,snap}:Props){
+ const editing=useRef({save,selected,snap})
+ editing.current={save,selected,snap}
  const mount=useRef<HTMLDivElement>(null)
  const building=useRef(new T.Group())
  const [walk,setWalk]=useState(false)
@@ -327,9 +329,55 @@ export default function Scene({project,floor,select,selected,saveViews,place}:Pr
  const kind=e.dataTransfer&&droppedKind(e.dataTransfer)
  if(kind&&point)placement.current(kind,point)
  }
+ function picked(e:PointerEvent){
+ return pointerRay(e).intersectObject(building.current).find(hit=>hit.object.parent?.userData.id)?.object.parent
+ }
+ // Capture before OrbitControls so only a selected object consumes a drag.
+ let drag:{pointer:number;object:T.Object3D;item:Item;offsetX:number;offsetY:number;helper?:T.BoxHelper}|undefined
+ canvas.addEventListener('pointerdown',e=>{
+ if(walk||e.button!==0||!e.isPrimary||!editing.current.selected)return
+ const object=picked(e)
+ const origin=groundPoint(e)
+ if(!object||!origin||object.userData.id!==editing.current.selected)return
+ const item=current.current.floors[floor].items.find(i=>i.id===object.userData.id)
+ if(!item||['Room','Wall','Door','Window'].includes(item.kind))return
+ const helper=object.parent?.children.find(child=>child instanceof T.BoxHelper) as T.BoxHelper|undefined
+ drag={pointer:e.pointerId,object,item,helper,offsetX:item.x-origin.x,offsetY:item.y-origin.y}
+ controls.enabled=false
+ canvas.setPointerCapture(e.pointerId)
+ e.stopImmediatePropagation()
+ },true)
+ function finishDrag(commit:boolean){
+ if(!drag)return
+ const {object,item,helper}=drag
+ drag=undefined
+ controls.enabled=true
+ const {x,z:y}=object.position
+ if(commit&&(x!==item.x||y!==item.y)){
+ editing.current.save(current.current.floors[floor].items.map(i=>i===item?{...item,x,y}:i))
+ }else{
+ object.position.set(item.x,object.position.y,item.y)
+ helper?.update()
+ invalidate.current()
+ }
+ }
+ canvas.onlostpointercapture=e=>{if(drag?.pointer===e.pointerId)finishDrag(false)}
+ canvas.onpointercancel=e=>{if(drag?.pointer===e.pointerId)finishDrag(false)}
+ function cancelDrag(e:KeyboardEvent){if(drag&&e.key==='Escape'){e.stopImmediatePropagation();finishDrag(false)}}
+ window.addEventListener('keydown',cancelDrag,true)
  let start=[0,0]
  canvas.onpointerdown=e=>{start=[e.clientX,e.clientY];if(walk)canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
+ if(drag?.pointer===e.pointerId){
+ const point=groundPoint(e)
+ if(!point)return
+ const {object,offsetX,offsetY,helper}=drag
+ const next=snapPoint({x:point.x+offsetX,y:point.y+offsetY},editing.current.snap)
+ object.position.set(next.x,object.position.y,next.y)
+ helper?.update()
+ invalidate.current()
+ return
+ }
  if(walk&&e.buttons){
  camera.rotation.y-=e.movementX*.005
  camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-e.movementY*.005,-1.45,1.45)
@@ -337,14 +385,15 @@ export default function Scene({project,floor,select,selected,saveViews,place}:Pr
  }
  }
  canvas.onpointerup=e=>{
+ if(drag?.pointer===e.pointerId){finishDrag(true);return}
  if(Math.hypot(start[0]-e.clientX,start[1]-e.clientY)>5)return
- const hit=pointerRay(e).intersectObject(building.current).find(hit=>hit.object.parent?.userData.id)
- select(hit?.object.parent?.userData.id)
+ select(picked(e)?.userData.id)
  }
  window.addEventListener('keydown',key)
  window.addEventListener('keyup',key)
  window.addEventListener('blur',stopMoving)
  return ()=>{
+ window.removeEventListener('keydown',cancelDrag,true)
  window.removeEventListener('keydown',key)
  window.removeEventListener('keyup',key)
  window.removeEventListener('blur',stopMoving)

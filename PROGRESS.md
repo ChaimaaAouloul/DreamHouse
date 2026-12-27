@@ -69,3 +69,7 @@
 ## 2026-12-27T11:56:56Z
 
 - Catalog drag and drop uses the active floor in both views. Production build and Chromium drop, switch view and undo regression passed.
+
+## 2026-12-27T11:57:56Z
+
+- Selected furnishings move in orbit mode with a live preview and one undo step. Chromium verified cancellation, movement, synchronized plan coordinates and undo. Newer pushes superseded the first three-engine CI run.
