@@ -63,7 +63,8 @@ export async function projects(){
  }catch{/* Entries from IndexedDB are still available. */}
  return {saved:[...list.values()].sort((a,b)=>b.modified-a.modified),recoveryOnly}
 }
-const maxFile=2_000_000
+export const maxBackupBytes=12_000_000
+const maxSharedBytes=2_000_000
 const numeric=['x','y','w','d','h','angle','thickness','elevation','cost'] as const
 function record(value:unknown):asserts value is Record<string,unknown>{
  if(typeof value!=='object'||value===null||Array.isArray(value))throw new Error('Invalid project data')
@@ -81,7 +82,7 @@ function color(s:unknown){
  return s
 }
 export function parse(text:string):Project{
- if(text.length>maxFile)throw new Error('File exceeds 2 MB')
+ if(text.length>maxBackupBytes)throw new Error('File exceeds 12 MB')
  const obj:unknown=JSON.parse(text)
  record(obj)
  if(!Array.isArray(obj.floors)||!obj.floors.length||obj.floors.length>20)throw new Error('A design needs 1 to 20 floors')
@@ -154,7 +155,9 @@ export function link(project:Project){
  const ids=new Map(f.items.map((i,index)=>[i.id,String(index)]))
  return {height:f.height,name:'Floor '+(n+1),items:f.items.map(i=>({...i,id:ids.get(i.id)!,name:i.kind,anchor:i.anchor&&{...i.anchor,id:ids.get(i.anchor.id)!}}))}
  })}
- const data=deflateSync(strToU8(JSON.stringify(value)))
+ const bytes=strToU8(JSON.stringify(value))
+ if(bytes.length>maxSharedBytes)throw new Error('Design is too large for a link. Export the project file instead.')
+ const data=deflateSync(bytes)
  if(data.length>18000)throw new Error('Design is too large for a link. Export the project file instead.')
  const url=new URL(location.origin+location.pathname)
  url.hash='design='+btoa(String.fromCharCode(...data)).replaceAll('/','_').replaceAll('+','-').replace(/=+$/,'')
@@ -164,7 +167,7 @@ export function shared(hash:string){
  const value=hash.slice('#design='.length)
  if(value.length>25000)throw new Error('Shared link is too large')
  const bytes=Uint8Array.from(atob(value.replaceAll('_','/').replaceAll('-','+')),c=>c.charCodeAt(0))
- return parse(strFromU8(inflateSync(bytes,{out:new Uint8Array(maxFile)})))
+ return parse(strFromU8(inflateSync(bytes,{out:new Uint8Array(maxSharedBytes)})))
 }
 export function download(blob:Blob,name:string){
  const url=URL.createObjectURL(blob)
@@ -176,8 +179,9 @@ export function planSvg(source:SVGSVGElement,items:Item[]){
  const svg=source.cloneNode(true) as SVGSVGElement
  const b=bounds(resolve(items)),w=Math.max(4,b.w+2),d=Math.max(4,b.d+2)
  svg.setAttribute('viewBox',[b.x-w/2,b.y-d/2,w,d].join(' '))
- svg.setAttribute('width','1600')
- svg.setAttribute('height',String(Math.round(1600*d/w)))
+ const scale=1600/Math.max(w,d)
+ svg.setAttribute('width',String(Math.max(1,Math.round(w*scale))))
+ svg.setAttribute('height',String(Math.max(1,Math.round(d*scale))))
  svg.style.background='#f5f7f5'
  svg.style.fontFamily='sans-serif'
  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
@@ -195,19 +199,24 @@ export async function imageBlob(canvas:HTMLCanvasElement){
 }
 export function social(views:{label:string;image:CanvasImageSource;w:number;h:number}[],format:string){
  const canvas=document.createElement('canvas')
- canvas.width=1200;canvas.height=format==='Portrait'?1500:format==='Square'?1200:760
+ const story=format==='Story'
+ canvas.width=story?1080:1200
+ canvas.height=story?1920:format==='Portrait'?1500:format==='Square'?1200:760
  const ctx=canvas.getContext('2d')!
  ctx.fillStyle='#f1efe7';ctx.fillRect(0,0,canvas.width,canvas.height)
  ctx.fillStyle='#153b30';ctx.font='bold 40px sans-serif';ctx.fillText('DreamHouse',36,64)
  ctx.font='20px sans-serif';ctx.fillText('Imagine it. Build it. Live in it.',36,canvas.height-29)
- const width=(canvas.width-72-(views.length-1)*18)/views.length
- const height=canvas.height-195
+ const stacked=views.length===2&&canvas.height>canvas.width
+ const columns=stacked?1:views.length
+ const width=(canvas.width-72-(columns-1)*18)/columns
+ const height=stacked?(canvas.height-255)/2:canvas.height-195
  views.forEach((view,n)=>{
- const x=36+n*(width+18)
+ const x=stacked?36:36+n*(width+18)
+ const y=stacked?110+n*(height+60):110
  const scale=Math.min(width/view.w,height/view.h)
- ctx.fillStyle='#dbe7de';ctx.fillRect(x,110,width,height)
- ctx.drawImage(view.image,x+(width-view.w*scale)/2,110+(height-view.h*scale)/2,view.w*scale,view.h*scale)
- ctx.fillStyle='#153b30';ctx.font='bold 22px sans-serif';ctx.fillText(view.label,x,100)
+ ctx.fillStyle='#dbe7de';ctx.fillRect(x,y,width,height)
+ ctx.drawImage(view.image,x+(width-view.w*scale)/2,y+(height-view.h*scale)/2,view.w*scale,view.h*scale)
+ ctx.fillStyle='#153b30';ctx.font='bold 22px sans-serif';ctx.fillText(view.label,x,y-10)
  })
  return canvas
 }

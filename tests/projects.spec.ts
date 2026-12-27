@@ -31,3 +31,13 @@ test('exterior settings round trip and reject invalid terrain or direction',()=>
  expect(()=>parse(backup.replace('"Snow"','"unknown"'))).toThrow('Invalid terrain')
  expect(()=>parse(backup.replace('"sunAngle":270','"sunAngle":370'))).toThrow('out of range')
 })
+
+test('large compact backups retain all 2,000 polygon rooms and Unicode labels',()=>{
+ const outline=Array.from({length:24},(_,n)=>({x:.5*Math.cos(n*Math.PI/12),y:.5*Math.sin(n*Math.PI/12)}))
+ const items=Array.from({length:2000},(_,n)=>create('Room',n%40,Math.floor(n/40),{outline,name:'غرفة'}))
+ const backup=JSON.stringify({name:'Large backup',floors:[{name:'Ground',items,height:2.8}]})
+ expect(Buffer.byteLength(backup)).toBeGreaterThan(2_000_000)
+ const restored=parse(backup)
+ expect(restored.floors[0].items).toHaveLength(2000)
+ expect(restored.floors[0].items.at(-1)).toEqual(items.at(-1))
+})

@@ -4,7 +4,7 @@ import {Copy,Download,Image,Link,Trash2,Upload,X} from 'lucide-react'
 import {Thumbnail} from './Thumbnail'
 import {uid,type Project,type Item} from './model'
 import {template,templates,challenges} from './templates'
-import {projects,write,erase,parse,download,link,planSvg,raster,imageBlob,social,type Saved} from './projects'
+import {projects,write,erase,parse,maxBackupBytes,download,link,planSvg,raster,imageBlob,social,type Saved} from './projects'
 
 export type Frame={image:CanvasImageSource;w:number;h:number}
 type Props={mode:string;close:()=>void;current:Project;items:Item[];id:string;open:(id:string,p:Project)=>void;before?:Frame;capture:()=>Promise<Frame>}
@@ -37,7 +37,7 @@ export default function Library({mode,close,current,id,open,items,before,capture
  try{
  const file=e.target.files?.[0]
  if(!file)return
- if(file.size>2_000_000)throw new Error('File exceeds 2 MB')
+ if(file.size>maxBackupBytes)throw new Error('File exceeds 12 MB')
  open(uid(),parse(await file.text()));close()
  }catch(e){err(e)}
  }
@@ -76,9 +76,9 @@ export default function Library({mode,close,current,id,open,items,before,capture
  {mode==='Export & Share'&&<div className="share-tools">
  <p>Links share the layout and finishes with anyone who opens them. Custom names are removed.</p>
  <button onClick={copy}><Link/> Copy design link</button>
- <button onClick={()=>download(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}),filename+'.json')}><Download/> Back up project JSON</button>
+ <button onClick={()=>download(new Blob([JSON.stringify(current)],{type:'application/json'}),filename+'.json')}><Download/> Back up project JSON</button>
  <button disabled={!document.querySelector('#plan')} onClick={floorPlan}><Download/> Export 2D floor plan SVG</button>
- <label>Image format<select value={format} onChange={e=>setFormat(e.target.value)}>{['Landscape','Square','Portrait'].map(v=><option key={v}>{v}</option>)}</select></label>
+ <label>Image format<select value={format} onChange={e=>setFormat(e.target.value)}>{['Landscape','Square','Portrait','Story'].map(v=><option key={v}>{v}</option>)}</select></label>
  <button onClick={()=>render()}><Image/> Download PNG</button>
  <button disabled={!before} onClick={()=>render(true)}><Image/> Download before & after</button>
  <p>Use the camera button to mark a Before image. Switch to 2D to export SVG.</p>

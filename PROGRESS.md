@@ -113,3 +113,7 @@
 ## 2026-12-27T17:54:11Z
 
 - Saved recovery copies can now be restored and listed while IndexedDB is unavailable. The library identifies recovery mode and disables deletion until the main store is accessible. Chromium verified immediate reload, furniture and project list recovery.
+
+## 2026-12-27T17:55:17Z
+
+- Recovery passed on all three engines. Compact backups now allow 12 MB while links retain the 2 MB decoded limit. A test restored 2,000 polygon rooms and Unicode labels. Tall floor plans use at most 1,600 pixels on their longest side. Verified downloaded SVG and Story PNG dimensions, normal imports, and link privacy.
