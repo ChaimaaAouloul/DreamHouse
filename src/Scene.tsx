@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState} from 'react'
 import * as T from 'three'
+import {Viewpoints} from './Viewpoints'
 import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {type Item,type Project,roofs,bounds,profile,resolve,edges,solids,rad} from './model'
+import {type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,edges,solids,rad} from './model'
 import type {EditorProps} from './Plan'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
@@ -137,7 +138,7 @@ function model(i:Item){
 function dispose(root:T.Object3D){
  root.traverse(m=>{if(m instanceof T.Mesh||m instanceof T.Line){m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}})
 }
-type Props=EditorProps&{project:Project;floor:number}
+type Props=EditorProps&{project:Project;floor:number;saveViews:(views:Viewpoint[])=>void}
 type Lighting='Daylight'|'Sunset'|'Night'
 const directions={w:'Forward',a:'Left',s:'Back',d:'Right'}
 const presets={
@@ -184,7 +185,7 @@ function createBuilding(project:Project,floor:number,cut:boolean,selected?:strin
  return root
 }
 
-export default function Scene({project,floor,select,selected}:Props){
+export default function Scene({project,floor,select,selected,saveViews}:Props){
  const mount=useRef<HTMLDivElement>(null)
  const building=useRef(new T.Group())
  const [walk,setWalk]=useState(false)
@@ -195,6 +196,9 @@ export default function Scene({project,floor,select,selected}:Props){
  const invalidate=useRef(()=>{})
  const changeLight=useRef<(l:Lighting)=>void>(()=>{})
  const resetCamera=useRef(()=>{})
+ const getView=useRef<()=>Omit<Viewpoint,'id'|'name'>>(undefined)
+ const applyView=useRef<(view:Viewpoint)=>void>(undefined)
+ const pending=useRef<Viewpoint>(undefined)
  const current=useRef(project)
  current.current=project
  const base=project.floors.slice(0,floor).reduce((s,f)=>s+f.height,0)
@@ -263,6 +267,25 @@ export default function Scene({project,floor,select,selected}:Props){
  invalidate.current()
  }
  resetCamera.current()
+ getView.current=()=>({
+ walk,
+ position:[camera.position.x,camera.position.y-base,camera.position.z],
+ target:[controls.target.x,controls.target.y-base,controls.target.z],
+ rotation:[camera.rotation.x,camera.rotation.y],
+ })
+ applyView.current=view=>{
+ const [x,y,z]=view.position
+ camera.position.set(x,y+base,z)
+ const [tx,ty,tz]=view.target
+ controls.target.set(tx,ty+base,tz)
+ if(view.walk)camera.rotation.set(view.rotation[0],view.rotation[1],0,'YXZ')
+ else controls.update()
+ invalidate.current()
+ }
+ if(pending.current){
+ applyView.current(pending.current)
+ pending.current=undefined
+ }
  changeLight.current=value=>{
  const mode=presets[value]
  scene.background=new T.Color(mode.sky)
@@ -319,6 +342,10 @@ export default function Scene({project,floor,select,selected}:Props){
  return ()=>{dispose(objects);group.remove(objects)}
  },[project,floor,cut,walk,selected])
  return <><div className="scene" ref={mount}>{error&&<p>3D needs WebGL 2. Enable hardware acceleration or use the 2D plan.</p>}</div>
+ {!error&&<Viewpoints views={project.floors[floor].viewpoints??[]} change={saveViews} capture={()=>getView.current?.()} open={view=>{
+ if(view.walk!==walk){pending.current=view;setWalk(view.walk)}
+ else applyView.current?.(view)
+ }}/> }
  {!error&&<Tour key={floor+':'+walk+':'+base} canvas={()=>mount.current?.querySelector('canvas')??null} redraw={()=>invalidate.current()}/>}
  <div className="zoom bar">
  <button title="Reset camera" onClick={()=>resetCamera.current()}><Scan/></button>

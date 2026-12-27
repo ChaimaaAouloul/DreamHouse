@@ -1,7 +1,7 @@
 import {validOutline,pathArea} from './outline'
 import {get,set,del,entries} from 'idb-keyval'
 import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
-import {catalog,materials,bounds,resolve,profile,type Item,type Project} from './model'
+import {catalog,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
 export type Saved={id:string;modified:number;project:Project}
 const prefix='dreamhouse:'
 const pending='dreamhouse-pending:'
@@ -91,7 +91,24 @@ export function parse(text:string):Project{
  }
  return item
  })
- return {name:label(f.name),height:number(f.height,1,10),items}
+ let viewpoints:Viewpoint[]|undefined
+ if(f.viewpoints!==undefined){
+ if(!Array.isArray(f.viewpoints)||f.viewpoints.length>16)throw new Error('Too many saved views')
+ viewpoints=f.viewpoints.map(v=>{
+ record(v)
+ const vector=(p:unknown,length:number)=>{
+ if(!Array.isArray(p)||p.length!==length)throw new Error('Invalid camera pose')
+ return p.map(n=>number(n,-2000,2000))
+ }
+ return {
+ id:label(v.id),name:label(v.name),walk:v.walk===true,
+ position:vector(v.position,3) as Viewpoint['position'],
+ target:vector(v.target,3) as Viewpoint['target'],
+ rotation:vector(v.rotation,2) as Viewpoint['rotation'],
+ }
+ })
+ }
+ return {name:label(f.name),height:number(f.height,1,10),items,viewpoints}
  })
  return {name,floors,challenge:obj.challenge===undefined?undefined:label(obj.challenge)}
 }

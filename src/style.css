@@ -104,3 +104,12 @@ article{max-height:85dvh;overflow:auto;background:var(--paper);padding:24px;widt
 .outline-help span{font-size:12px}
 .outline-help button{white-space:nowrap}
 @media(max-width:660px){.outline-help{top:120px}}
+.views{position:absolute;z-index:2;right:110px;top:18px}
+.views>button{margin-left:auto;box-shadow:0 4px 18px #19362912}
+.views-panel{background:var(--paper);padding:12px;border:1px solid var(--line);border-radius:13px;max-height:55dvh;overflow:auto;width:212px;position:absolute;right:0;top:46px}
+.views-panel h3{margin:0 0 12px}
+.views-panel form{display:flex;gap:4px}
+.views-panel input{min-width:0;width:100%}
+.views-panel .row{justify-content:space-between;margin-top:4px}
+.views-panel .row button:first-child{text-align:left;overflow-wrap:anywhere}
+@media(max-width:700px){.views{top:68px;right:99px}}

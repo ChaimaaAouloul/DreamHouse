@@ -6,7 +6,8 @@ export type Item=Point & {
  color:string; material:string; thickness:number; elevation:number; cost:number
  outline?:Point[];facade?:string;anchor?:{id:string; side:number; fraction:number}
 }
-export type Floor={name:string;height:number;items:Item[]}
+export type Viewpoint={id:string;name:string;walk:boolean;position:[number,number,number];target:[number,number,number];rotation:[number,number]}
+export type Floor={name:string;height:number;items:Item[];viewpoints?:Viewpoint[]}
 export type Project={name:string;challenge?:string;floors:Floor[]}
 export const uid=()=>crypto.randomUUID()
 export const rad=(angle:number)=>angle*Math.PI/180
