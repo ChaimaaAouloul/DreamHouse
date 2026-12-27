@@ -4,7 +4,7 @@ import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {type Item,type Project,roofs,bounds,resolve,edges,solids,rad} from './model'
+import {type Item,type Project,roofs,bounds,profile,resolve,edges,solids,rad} from './model'
 import type {EditorProps} from './Plan'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
@@ -28,7 +28,16 @@ function model(i:Item){
  }
  const wood='#a57a50'
  switch(kind){
- case 'Room':part(0,-.04,0,w,.08,d);break
+ case 'Room':{
+ if(!i.outline){part(0,-.04,0,w,.08,d);break}
+ const shape=new T.Shape(profile(i).map(p=>new T.Vector2(p.x,-p.y)))
+ const geometry=new T.ExtrudeGeometry(shape,{depth:.08,bevelEnabled:false})
+ geometry.rotateX(-Math.PI/2)
+ const slab=new T.Mesh(geometry,new T.MeshStandardMaterial({color,map,roughness:.7}))
+ slab.position.y=-.08;slab.receiveShadow=true
+ group.add(slab)
+ break
+ }
  case 'Window':
  part(0,h/2,0,w,h,.025)
  for(const x of [-.48,0,.48])part(w*x,h/2,0,.045,h,d,'#414842')

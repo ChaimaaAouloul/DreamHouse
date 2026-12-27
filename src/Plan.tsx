@@ -1,14 +1,20 @@
-import {useState,useRef,useLayoutEffect,type PointerEvent} from 'react'
+import {useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {Minus,Plus,Scan} from 'lucide-react'
-import {type Item,type Point,align,local,bounds,roofs,opening,round,create,attach,resolve} from './model'
+import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,roomArea,insideRoom,world,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
 export function Symbol2D({i}:{i:Item}){
  const {w,d,color,kind}=i
  const rect=(x:number,y:number,width:number,height:number,fill=color,rx=.05)=><rect {...{x,y,width,height,fill,rx}}/>
  const base=rect(0,0,w,d,color,.015)
+ const corners=profile(i)
+ const polygon=corners.map(p=>[p.x+w/2,p.y+d/2].join(',')).join(' ')
+ const center=insideRoom(i,i)?{x:0,y:0}:corners.reduce((best,p)=>{
+ const mid={x:p.x*.8,y:p.y*.8}
+ return insideRoom(world(mid,i),i)?mid:best
+ },{x:0,y:0})
  switch(kind){
- case 'Room':return <>{base}<rect width={w} height={d} fill={['Wood','Tile','Marble','Fabric','Glass','Concrete','Stone','Metal'].includes(i.material)?'url(#'+i.material+')':'none'} stroke="#37423f" strokeWidth={i.thickness}/><text x={w/2} y={d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2} dy=".27" fontWeight="400">{round(w*d)} m²</tspan></text></>
+ case 'Room':return <><polygon points={polygon} fill={color}/><polygon points={polygon} fill={['Wood','Tile','Marble','Fabric','Glass','Concrete','Stone','Metal'].includes(i.material)?'url(#'+i.material+')':'none'} stroke="#37423f" strokeWidth={i.thickness}/><text x={w/2+center.x} y={i.outline?d/2+center.y:d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(roomArea(i))} m²</tspan></text></>
  case 'Stairs':return <>{base}{Array.from({length:14},(_,n)=><path key={n} d={'M0 '+n*d/14+'h'+w}/>)}</>
  case 'Pool':case 'Sink':case 'Bath':return <>{base}{rect(w*.07,d*.07,w*.86,d*.86,'#8bcdd6')}</>
  case 'Lamp':case 'Lantern':case 'Vase':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
@@ -29,10 +35,13 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  const fit=Math.min(1,10/(box.w+1),6/(box.d+1))
  const [zoom,setZoom]=useState(fit)
  const [center,pan]=useState<Point>(box)
+ const [outline,setOutline]=useState<Point[]>([])
+ const [cursor,setCursor]=useState<Point>()
+ const [invalid,setInvalid]=useState(false)
  const [guides,guide]=useState<Partial<Point>>({})
  const [draft,preview]=useState<Item>()
  const [measure,ruler]=useState<[Point,Point]>()
- const drag=useRef<{start:Point;initial?:Item;mode:string;screen:Point;center:Point;id:number}|null>(null)
+ const drag=useRef<{start:Point;initial?:Item;mode:string;screen:Point;center:Point;id:number;vertex?:number}|null>(null)
  useLayoutEffect(()=>{
  const observer=new ResizeObserver(([e])=>setSize([e.contentRect.width,e.contentRect.height]))
  observer.observe(svg.current!)
@@ -45,18 +54,41 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse())
  return {x:grid(p.x),y:grid(p.y)}
  }
- function down(e:PointerEvent,id?:string,mode=tool){
+ function finishOutline(){
+ const room=customRoom(outline,height)
+ if(!room){setInvalid(true);return}
+ save([...items,room]);select(room.id);setOutline([]);setTool('Select')
+ }
+ useEffect(()=>{
+ if(tool!=='Outline'){setOutline([]);setCursor(undefined);setInvalid(false);return}
+ function keyboard(e:KeyboardEvent){
+ if((e.target as HTMLElement).matches('input,select,textarea'))return
+ if(e.key==='Enter'){e.preventDefault();finishOutline()}
+ if(e.key==='Backspace'){e.preventDefault();setOutline(p=>p.slice(0,-1));setInvalid(false)}
+ }
+ window.addEventListener('keydown',keyboard)
+ return ()=>window.removeEventListener('keydown',keyboard)
+ },[tool,outline,items,height,save])
+ function down(e:PointerEvent,id?:string,mode=tool,vertex?:number){
  if(drag.current)return
  e.stopPropagation()
  const start=point(e)
+ if(mode==='Outline'&&e.button!==1){
+ const first=outline[0],last=outline.at(-1)
+ if(first&&outline.length>=3&&Math.hypot(start.x-first.x,start.y-first.y)*scale<14){finishOutline();return}
+ if(outline.length<32&&(!last||Math.hypot(start.x-last.x,start.y-last.y)>=.05))setOutline([...outline,start])
+ setInvalid(false);return
+ }
+ if(e.button===1)mode='Pan'
  const initial=items.find(i=>i.id===id)
  svg.current!.setPointerCapture(e.pointerId)
  if(mode==='Select'){select(id);mode=initial?'Move':'Pan'}
  if(mode==='Measure')ruler([start,start]);else ruler(undefined)
- drag.current={start,initial,mode,center,screen:{x:e.clientX,y:e.clientY},id:e.pointerId}
+ drag.current={start,initial,mode,center,screen:{x:e.clientX,y:e.clientY},id:e.pointerId,vertex}
  }
  function move(e:PointerEvent){
  const state=drag.current
+ if(!state&&tool==='Outline')setCursor(point(e))
  if(!state||state.id!==e.pointerId)return
  const {start,initial,mode}=state,p=point(e)
  const dx=p.x-start.x,dy=p.y-start.y
@@ -72,6 +104,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  const q=local(p,initial)
  item={...initial,w:Math.max(.1,grid(2*Math.abs(q.x))),d:Math.max(.1,grid(2*Math.abs(q.y)))}
  }
+ if(state.vertex!==undefined)item=moveVertex(initial,state.vertex,p)
  if(mode==='Rotate')item={...initial,angle:Math.round(Math.atan2(p.y-initial.y,p.x-initial.x)*180/Math.PI+90)}
  preview(opening(item)?attach(item,items):item)
  }else if(mode==='Room'||mode==='Wall'){
@@ -84,7 +117,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  if(!state||state.id!==e.pointerId)return
  drag.current=null
  guide({})
- if(draft&&draft.w>=.1&&draft.d>=.05){
+ if(draft&&draft!==state.initial&&draft.w>=.1&&draft.d>=.05){
  save(state.initial?items.map(i=>i.id===draft.id?draft:i):[...items,draft])
  select(draft.id);setTool('Select')
  }
@@ -114,14 +147,25 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  {selected===id&&<g className="selection" stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
  {!opening(i)&&tool==='Select'&&<>
  <path d={'M'+w/2+' 0v-.5'}/><circle cx={w/2} cy={-.5} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Rotate')}/>
- <circle cx={w} cy={d} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Resize')}/>
+ {!i.outline&&<circle cx={w} cy={d} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Resize')}/>}
+ {i.outline&&profile(i).map((corner,n)=><circle key={n} aria-label={'Corner '+(n+1)} cx={corner.x+w/2} cy={corner.y+d/2} r={Math.max(.095,6/scale)} onPointerDown={e=>down(e,id,'Vertex',n)}/>)}
  <text x={w/2} y={d+.38} fill="#176954" stroke="none" textAnchor="middle" fontSize=".23">{round(w)} × {round(d)} m</text></>}</g>}
  </g>})}
  <g stroke="#008565" strokeDasharray=".11 .08" strokeWidth={1.5/scale} pointerEvents="none">
  {guides.x!==undefined&&<line x1={guides.x} x2={guides.x} y1={center.y-depth/2} y2={center.y+depth/2}/>}
  {guides.y!==undefined&&<line y1={guides.y} y2={guides.y} x1={center.x-width/2} x2={center.x+width/2}/>}
  </g>
+ {tool==='Outline'&&outline.length>0&&<g pointerEvents="none" stroke={invalid?'#ce401f':'#008565'} strokeWidth={2/scale}>
+ <polyline fill="none" points={outline.map(p=>[p.x,p.y].join(',')).join(' ')}/>
+ {cursor&&<line x1={outline.at(-1)!.x} y1={outline.at(-1)!.y} x2={cursor.x} y2={cursor.y} strokeDasharray=".13 .1"/>}
+ {outline.map((p,n)=><circle key={n} cx={p.x} cy={p.y} r={(n===0?7:4)/scale} fill="white"/>)}
+ </g>}
  {measure&&<g><line x1={measure[0].x} x2={measure[1].x} y1={measure[0].y} y2={measure[1].y} stroke="#c25629" strokeWidth=".045"/><text x={measure[1].x} y={measure[1].y-.16} fill="#c25629" fontSize=".3">{round(Math.hypot(measure[1].x-measure[0].x,measure[1].y-measure[0].y))} m</text></g>}
  </svg>
+ {tool==='Outline'&&<div className="outline-help bar">
+ <span>{invalid?'Use at least three corners and avoid crossing walls.':'Click corners. Click the first corner to close.'}</span>
+ <button disabled={outline.length<3} onClick={finishOutline}>Finish</button>
+ <button disabled={!outline.length} onClick={()=>{setOutline(p=>p.slice(0,-1));setInvalid(false)}}>Remove last</button>
+ </div>}
  <div className="zoom bar"><button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{const box=bounds(items);pan(box);setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))}}><Scan/></button></div></>
 }

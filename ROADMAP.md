@@ -2,7 +2,7 @@
 
 ## Available
 
-- Draw rectangular rooms, freestanding walls at any angle, and anchored openings.
+- Draw rectangular and polygonal rooms, freestanding walls at any angle, and anchored openings.
 - Furnish multiple floors in the same model used for SVG and WebGL.
 - Start from eleven templates or an empty design. Choose materials and change colors.
 - Walk through the design and compare lighting presets.
@@ -11,7 +11,7 @@
 ## Editing priorities
 
 - Improve the distinction between a shared wall and two adjacent room boundaries.
-- Support irregular room outlines and editable stairwell voids.
+- Add editable stairwell voids and room corner constraints.
 
 ## Visualization and sharing
 

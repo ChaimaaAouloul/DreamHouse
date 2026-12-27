@@ -48,3 +48,7 @@
 
 - Added preview thumbnails for templates and saved projects, native keyboard-contained dialogs, additional plan finish patterns and silent walkthrough recording. Ten tests passed, including recording and downloading a nonempty video.
 - Pages source detection and the verify job passed in Actions. Deployment remains skipped until the owner changes the publishing source.
+
+## 2026-12-27T08:01:58Z
+
+- Added polygon room outlines with direct corner editing, invalid outline rejection, attached walls, accurate area, and matching 3D slabs. The full eleven-test suite passed before adding corner handles. Then the area edit and hosted wall geometry checks passed on the updated production build.

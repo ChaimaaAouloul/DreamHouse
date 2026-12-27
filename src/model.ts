@@ -1,9 +1,10 @@
+import {pathArea,validOutline,contains} from './outline'
 export const materials=['Wood','Marble','Concrete','Glass','Stone','Metal','Fabric','Tile','Paint']
 export type Point={x:number,y:number}
 export type Item=Point & {
  id:string; kind:string; name:string; w:number; d:number; h:number; angle:number
  color:string; material:string; thickness:number; elevation:number; cost:number
- facade?:string;anchor?:{id:string; side:number; fraction:number}
+ outline?:Point[];facade?:string;anchor?:{id:string; side:number; fraction:number}
 }
 export type Floor={name:string;height:number;items:Item[]}
 export type Project={name:string;challenge?:string;floors:Floor[]}
@@ -44,14 +45,29 @@ export function create(kind:string,x:number,y:number,props:Partial<Item>={}):Ite
  return {kind,id:uid(),name:kind,w,d,h,color,material,cost,x,y,angle:0,thickness:.16,elevation:kind==='Window'?.85:0,...props}
 }
 export const opening=(i:Item)=>['Door','Window'].includes(i.kind)
+export function profile(i:Item):Point[]{
+ const corners=i.outline??[{x:-.5,y:-.5},{x:.5,y:-.5},{x:.5,y:.5},{x:-.5,y:.5}]
+ return corners.map(p=>({x:p.x*i.w,y:p.y*i.d}))
+}
+export const roomArea=(i:Item)=>Math.abs(pathArea(profile(i)))
+export const insideRoom=(p:Point,i:Item)=>contains(profile(i),local(p,i))
 export function edges(i:Item){
  if(i.kind==='Wall')return [i]
  if(i.kind!=='Room')return []
- return [0,1,2,3].map(side=>{
- const w=side%2?i.d:i.w
- const offset=rotate({x:0,y:-(side%2?i.w:i.d)/2},side*90)
- return {...i,...world(offset,i),w,d:i.thickness,angle:i.angle+side*90,color:'#faf8f2',material:'Paint'}
+ const corners=profile(i)
+ return corners.map((a,side)=>{
+ const b=corners[(side+1)%corners.length]
+ const dx=b.x-a.x,dy=b.y-a.y
+ return {...i,...world({x:(a.x+b.x)/2,y:(a.y+b.y)/2},i),w:Math.hypot(dx,dy),d:i.thickness,angle:i.angle+Math.atan2(dy,dx)*180/Math.PI,color:'#faf8f2',material:'Paint'}
  })
+}
+export function customRoom(points:Point[],height:number){
+ if(!validOutline(points))return
+ const xs=points.map(p=>p.x),ys=points.map(p=>p.y)
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys)
+ const x=(minX+maxX)/2,y=(minY+maxY)/2,w=maxX-minX,d=maxY-minY
+ const cw=pathArea(points)>0?points:points.slice().reverse()
+ return create('Room',x,y,{w,d,h:height,outline:cw.map(p=>({x:(p.x-x)/w,y:(p.y-y)/d}))})
 }
 export function attach(i:Item,items:Item[]):Item{
  let best=Infinity
@@ -105,7 +121,7 @@ export const categories:Record<string,string[]>={
 }
 export const roofs=['Gable roof','Flat roof']
 export function bounds(items:Item[]){
- const points=items.flatMap(i=>[-1,1].flatMap(a=>[-1,1].map(b=>world({x:a*i.w/2,y:b*i.d/2},i))))
+ const points=items.flatMap(i=>profile(i).map(p=>world(p,i)))
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y)
  if(!points.length)return {x:0,y:0,w:10,d:7}
  return {x:(Math.max(...xs)+Math.min(...xs))/2,y:(Math.max(...ys)+Math.min(...ys))/2,w:Math.max(...xs)-Math.min(...xs),d:Math.max(...ys)-Math.min(...ys)}
@@ -142,4 +158,15 @@ export function align(item:Item,items:Item[],tolerance:number){
  }
  }
  return {item:{...item,x:item.x+adjustment.x,y:item.y+adjustment.y},guides}
+}
+
+export function moveVertex(item:Item,index:number,point:Point){
+ const corners=profile(item)
+ corners[index]=local(point,item)
+ if(!validOutline(corners)||pathArea(corners)<=0)return item
+ const xs=corners.map(p=>p.x),ys=corners.map(p=>p.y)
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys)
+ const w=maxX-minX,d=maxY-minY
+ const center={x:(minX+maxX)/2,y:(minY+maxY)/2}
+ return {...item,...world(center,item),w,d,outline:corners.map(p=>({x:(p.x-center.x)/w,y:(p.y-center.y)/d}))}
 }

@@ -1,18 +1,14 @@
 import {CircleCheck,Circle} from 'lucide-react'
-import {local,round,type Item,type Project} from './model'
+import {insideRoom,roomArea,round,type Item,type Project} from './model'
 import {challenges} from './templates'
 
 function inRoom(items:Item[],item:Item){
- return items.some(room=>{
- if(room.kind!=='Room')return false
- const center=local(item,room)
- return Math.abs(center.x)<=room.w/2&&Math.abs(center.y)<=room.d/2
- })
+ return items.some(room=>room.kind==='Room'&&insideRoom(item,room))
 }
 export function goals(project:Project):Record<string,boolean>{
  const items=project.floors.flatMap(f=>f.items)
  const rooms=items.filter(i=>i.kind==='Room')
- const area=rooms.reduce((sum,i)=>sum+i.w*i.d,0)
+ const area=rooms.reduce((sum,i)=>sum+roomArea(i),0)
  const total=items.reduce((sum,i)=>sum+i.cost,0)
  const indoor=project.floors.map(f=>f.items.filter(i=>inRoom(f.items,i)))
  const includes=(kind:string)=>indoor.some(list=>list.some(i=>i.kind===kind))

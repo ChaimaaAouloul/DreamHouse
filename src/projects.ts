@@ -1,6 +1,7 @@
+import {validOutline,pathArea} from './outline'
 import {get,set,del,entries} from 'idb-keyval'
 import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
-import {catalog,materials,bounds,resolve,type Item,type Project} from './model'
+import {catalog,materials,bounds,resolve,profile,type Item,type Project} from './model'
 export type Saved={id:string;modified:number;project:Project}
 const prefix='dreamhouse:'
 const pending='dreamhouse-pending:'
@@ -78,10 +79,15 @@ export function parse(text:string):Project{
  const material=label(i.material)
  if(!materials.includes(material))throw new Error('Invalid material')
  const item:Item={...nums,id,kind,material,name:label(i.name),color:color(i.color)}
+ if(i.outline!==undefined){
+ if(kind!=='Room'||!Array.isArray(i.outline)||i.outline.length>32)throw new Error('Invalid room outline')
+ item.outline=i.outline.map(p=>{record(p);return {x:number(p.x,-.50001,.50001),y:number(p.y,-.50001,.50001)}})
+ if(!validOutline(profile(item))||pathArea(item.outline)<=0)throw new Error('Invalid room outline')
+ }
  if(i.facade!==undefined)item.facade=color(i.facade)
  if(i.anchor!==undefined){
  record(i.anchor)
- item.anchor={id:label(i.anchor.id),side:number(i.anchor.side,0,3),fraction:number(i.anchor.fraction,-20000,20000)}
+ item.anchor={id:label(i.anchor.id),side:number(i.anchor.side,0,31),fraction:number(i.anchor.fraction,-20000,20000)}
  }
  return item
  })

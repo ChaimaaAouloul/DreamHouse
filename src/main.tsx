@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
-import {type Item,type Project,create,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
+import {type Item,type Project,create,categories,hostEdge,roomArea,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
@@ -12,7 +12,7 @@ import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/600.css'
 import './style.css'
 const Scene=lazy(()=>import('./Scene'))
-const tools={Select:MousePointer2,Room:Square,Wall:Slash,Measure:Ruler}
+const tools={Select:MousePointer2,Room:Square,Outline:Hexagon,Wall:Slash,Measure:Ruler}
 const money=(n:number)=>'$'+n.toLocaleString('en-US')
 function Field({label,value,change,min=-100,max=100}:{label:string;value:number;change:(v:number)=>void;min?:number;max?:number}){
  return <label>{label}<input key={value} type="number" step="any" min={min} max={max} defaultValue={round(value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{const n=e.target.valueAsNumber;if(n>=min&&n<=max)change(n);else e.target.value=String(value)}}/></label>
@@ -110,7 +110,7 @@ function App(){
  return
  }
  if(e.key==='Escape'){select(undefined);setTool('Select');toggle('')}
- if(e.key==='Delete'||e.key==='Backspace')remove()
+ if(tool!=='Outline'&&(e.key==='Delete'||e.key==='Backspace'))remove()
  if(e.ctrlKey||e.metaKey){
  const k=e.key.toLowerCase()
  if(['z','y','d'].includes(k))e.preventDefault()
@@ -124,7 +124,7 @@ function App(){
  if(!ready)return <div className="loading">Opening DreamHouse…</div>
  const editor={items,selected,select,save}
  const all=project.floors.flatMap(f=>f.items)
- const area=all.filter(i=>i.kind==='Room').reduce((s,i)=>s+i.w*i.d,0)
+ const area=all.filter(i=>i.kind==='Room').reduce((s,i)=>s+roomArea(i),0)
  return <main className={dark?'dark':''}>
  <header><strong><img src="./logo.svg"/>DreamHouse</strong>
  <button title="New design" onClick={()=>show('New design')}><Plus/><span>New</span></button>
@@ -161,7 +161,7 @@ function App(){
  <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button>
  <button title="Mark Before image" aria-pressed={!!before} onClick={()=>frame(items).then(img=>{setBefore(img);notify('Before image captured')}).catch(e=>notify(e.message))}><Camera/></button></div>
  {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project}/></Suspense>:<Plan key={floor+":"+documentKey} {...editor} {...{tool,setTool,snap,height:f.height}}/>}
- {tool!=='Select'&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
+ {!['Select','Outline'].includes(tool)&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
  <div className="bar floors"><Layers/><select aria-label="Floor" value={floor} onChange={e=>{level(+e.target.value);select(undefined)}}>{project.floors.map((g,n)=><option key={n} value={n}>{g.name}</option>)}</select>
  <button title="Add floor" disabled={project.floors.length>=20} onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>
  </section>

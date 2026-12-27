@@ -100,3 +100,7 @@ article{max-height:85dvh;overflow:auto;background:var(--paper);padding:24px;widt
 .tour button{margin-left:auto;box-shadow:0 4px 18px #19362912}
 .tour p{background:var(--paper);padding:12px;border-radius:10px}
 @media(max-width:700px){.tour{top:68px;right:6px}.tools{max-width:99%}.choices{grid-template-columns:1fr 1fr}.choices button{padding:8px}.saved li button:first-child{max-width:60%}}
+.outline-help{top:74px;left:50%;transform:translateX(-50%);max-width:95%;padding-left:11px}
+.outline-help span{font-size:12px}
+.outline-help button{white-space:nowrap}
+@media(max-width:660px){.outline-help{top:120px}}

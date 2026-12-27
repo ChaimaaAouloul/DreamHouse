@@ -200,3 +200,29 @@ test('record and download a silent walkthrough',async({page})=>{
  const fs=await import('node:fs')
  expect(fs.statSync(path!).size).toBeGreaterThan(250)
 })
+
+test('draw an irregular floor plan and preserve its measured area',async({page})=>{
+ await start(page,'Empty project')
+ await page.getByTitle('Outline',{exact:true}).click()
+ const box=(await page.locator('#plan').boundingBox())!
+ for(const [x,y] of [[.31,.28],[.66,.28],[.66,.46],[.52,.46],[.52,.7],[.31,.7]]){
+ await page.mouse.click(box.x+box.width*x,box.y+box.height*y)
+ }
+ await button(page,'Finish').click()
+ await expect(page.locator('#plan [data-name=Room] polygon')).toHaveCount(2)
+ const handle=page.getByLabel('Corner 1',{exact:true})
+ const grip=(await handle.boundingBox())!
+ const before=(await page.locator('footer span').first().innerText()).split(' ')[0]
+ await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2)
+ await page.mouse.down()
+ await page.mouse.move(grip.x+grip.width/2-48,grip.y+grip.height/2,{steps:4})
+ await page.mouse.up()
+ const area=(await page.locator('footer span').first().innerText()).split(' ')[0]
+ expect(Number(area)).toBeGreaterThan(Number(before))
+ expect(Number(area)).toBeGreaterThan(0)
+ await button(page,'3D').click()
+ await expect(page.locator('.scene canvas')).toBeVisible()
+ await page.reload()
+ await expect(page.locator('#plan [data-name=Room] polygon')).toHaveCount(2)
+ await expect(page.locator('footer')).toContainText(area)
+})

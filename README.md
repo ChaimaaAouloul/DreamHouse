@@ -14,7 +14,7 @@ Draw a floor plan in meters, furnish each room, then walk through the same desig
 
 ## Make your first room
 
-1. Choose **New → Empty project**. Drag with **Room** to lay out the first rectangle. Use **Wall** for partitions.
+1. Choose **New → Empty project**. Drag with **Room** to lay out the first rectangle. Use **Outline** to click the corners of an irregular room and drag the corner handles to adjust it. Use **Wall** for partitions.
 2. Open **Build** in the catalog. Add a door or window and drag it along a wall. Change width, height and finishes in **Properties**.
 3. Choose furniture, move it with the pointer, and drag the circular handles to resize or rotate. The footer tracks room area and estimated furnishing cost.
 4. Switch to **3D**. Orbit with a drag, zoom with the wheel or pinch, and turn off **Cutaway** to see the roof. Choose **Walk** to explore at eye level.
@@ -50,7 +50,7 @@ New designs also include a luxury mansion, small apartment, tiny house, Scandina
 | Clear selection | Escape |
 | Walk | WASD, arrow keys or on-screen controls. Drag to look around |
 
-The plan supports rectangular rooms, angled wall segments, and multiple floors. Ceiling heights control the distance between levels. The floor selector switches levels. With the selection cleared, use Properties to copy, reorder or remove floors. In 3D, select objects to edit their properties. Use the mobile footer buttons for the catalog and inspector.
+The plan supports rectangular and polygonal rooms, angled wall segments, and multiple floors. Ceiling heights control the distance between levels. The floor selector switches levels. With the selection cleared, use Properties to copy, reorder or remove floors. In 3D, select objects to edit their properties. Use the mobile footer buttons for the catalog and inspector.
 
 ## Saving and sharing
 
@@ -83,9 +83,9 @@ On a clean Linux runner, install browser dependencies with `npx playwright insta
 
 ## Scope and roadmap
 
-DreamHouse supports conceptual design. Room area sums the rectangular footprints, including any overlap. Furniture costs are illustrative USD estimates. Use a qualified professional for architectural, structural, code and construction decisions.
+DreamHouse supports conceptual design. Room area sums room footprints, including any overlap. Furniture costs are illustrative USD estimates. Use a qualified professional for architectural, structural, code and construction decisions.
 
-Upcoming work includes irregular room outlines, improved shared walls and expanded mobile controls. [Roadmap](ROADMAP.md) · [Progress](PROGRESS.md)
+Upcoming work includes stairwell openings, improved shared walls and expanded mobile controls. [Roadmap](ROADMAP.md) · [Progress](PROGRESS.md)
 
 ## License
 
