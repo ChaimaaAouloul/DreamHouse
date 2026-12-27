@@ -14,7 +14,7 @@ Draw a floor plan in meters, furnish each room, then walk through the same desig
 
 ## Make your first room
 
-1. Choose **New → Empty project**. Drag with **Room** to lay out the first rectangle. Use **Outline** to click the corners of an irregular room and drag the corner handles to adjust it. Use **Wall** for partitions.
+1. Choose **New → Empty project**. Drag with **Room** to lay out the first rectangle. Use **Outline** to click the corners of an irregular room and drag the corner handles to adjust it. Open **Room corners** in Properties to enter corner coordinates for any room. Use **Wall** for partitions.
    For keyboard placement, choose **Build → Add room** or **Build → Add wall**. Set dimensions and position under **Properties**.
 2. Open **Build** in the catalog. Add a door or window and drag it along a wall. Change width, height and finishes in **Properties**.
 3. Choose furniture, move it with the pointer, and drag the circular handles to resize or rotate. The footer tracks room area and estimated furnishing cost.

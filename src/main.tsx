@@ -2,7 +2,7 @@ import {totalArea} from './stairwells'
 import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
-import {defaultEnvironment,terrainColors,type Environment,type Point,type Item,type Project,create,edges,bounds,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {defaultEnvironment,terrainColors,type Environment,type Point,type Item,type Project,create,edges,bounds,categories,hostEdge,clamp,local,moveVertex,profile,world,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
@@ -16,8 +16,35 @@ import './style.css'
 const Scene=lazy(()=>import('./Scene'))
 const tools={Select:MousePointer2,Room:Square,Outline:Hexagon,Wall:Slash,Measure:Ruler}
 const money=(n:number)=>'$'+n.toLocaleString('en-US')
-function Field({label,value,change,min=-100,max=100}:{label:string;value:number;change:(v:number)=>void;min?:number;max?:number}){
- return <label>{label}<input key={value} type="number" step="any" min={min} max={max} defaultValue={round(value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{const n=e.target.valueAsNumber;if(n>=min&&n<=max)change(n);else e.target.value=String(value)}}/></label>
+function Field({label,value,change,min=-100,max=100}:{label:string;value:number;change:(v:number)=>void|boolean;min?:number;max?:number}){
+ const displayed=round(value)
+ return <label>{label}<input key={value} type="number" step="any" min={min} max={max} defaultValue={displayed} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{
+ const n=e.currentTarget.valueAsNumber
+ if(n===displayed||!(n>=min&&n<=max)||change(n)===false)e.currentTarget.value=String(displayed)
+ }}/></label>
+}
+function CornerFields({item,change}:{item:Item;change:(item:Item)=>void}){
+ const [corner,setCorner]=useState(0)
+ const [invalid,setInvalid]=useState(false)
+ const corners=profile(item)
+ const point=world(corners[corner],item)
+ function move(axis:keyof Point,value:number){
+ const next=moveVertex(item,corner,{...point,[axis]:value})
+ setInvalid(next===item)
+ if(next===item)return false
+ change(next)
+ }
+ return <details>
+ <summary>Room corners</summary>
+ <label>Corner<select value={corner} onChange={e=>{setCorner(Number(e.target.value));setInvalid(false)}}>
+ {corners.map((_,i)=><option key={i} value={i}>Corner {i+1}</option>)}
+ </select></label>
+ <div className="fields" key={corner}>
+ <Field label="Corner X · m" value={point.x} min={-3000} max={3000} change={value=>move('x',value)}/>
+ <Field label="Corner Y · m" value={point.y} min={-3000} max={3000} change={value=>move('y',value)}/>
+ </div>
+ {invalid&&<p role="status">That position would make the room outline invalid.</p>}
+ </details>
 }
 function App(){
  const [id,setId]=useState(()=>{try{return localStorage.getItem('dreamhouse-active')??uid()}catch{return uid()}})
@@ -209,6 +236,7 @@ function App(){
  return !opening(item)||['w','h'].includes(k)
  }).map(k=><Field key={k} label={({w:'Width',d:'Depth',h:'Height',angle:'Angle °',thickness:'Walls',x:'X',y:'Y',elevation:'Lift'})[k]} value={item[k]} min={k==='angle'?-360:['x','y'].includes(k)?-100:k==='elevation'?0:.01} max={k==='angle'?360:100} change={v=>update({[k]:v})}/>)}
  </div>
+ {item.kind==='Room'&&<CornerFields item={item} change={update}/>}
  {edge&&<Field label="Offset from wall start · m" value={offset} min={0} max={edge.w-item.w} change={adjustOpening}/>}
  <h3>Finish</h3>
  <label>Material<select value={item.material} onChange={e=>update({material:e.target.value})}>{materials.map(m=><option key={m}>{m}</option>)}</select></label>

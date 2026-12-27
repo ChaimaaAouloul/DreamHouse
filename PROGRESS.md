@@ -126,3 +126,8 @@
 ## 2026-12-27T18:01:57Z
 
 - All 45 guided-tour release checks passed locally. Added keyboard placement of rooms and walls through the Build catalog, with editable dimensions and shared wall alignment. The theme persists on reload. Keyboard editing and mobile catalog tests passed on Chromium, Firefox and WebKit.
+
+## 2026-12-27T18:06:49Z
+
+- Added numeric room-corner coordinates to Properties, preserving the existing outline validation and undo history. Invalid corner moves are rejected with feedback. Updated the roadmap for completed stairwell openings and corner editing.
+- Production build and 49 local Playwright checks passed. The keyboard placement and theme checkpoint passed GitHub Actions. GitHub Pages remains disabled in repository settings.

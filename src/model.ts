@@ -174,5 +174,7 @@ export function moveVertex(item:Item,index:number,point:Point){
  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys)
  const w=maxX-minX,d=maxY-minY
  const center={x:(minX+maxX)/2,y:(minY+maxY)/2}
- return {...item,...world(center,item),w,d,outline:corners.map(p=>({x:(p.x-center.x)/w,y:(p.y-center.y)/d}))}
+ const position=world(center,item)
+ if(w<.001||d<.001||w>2000||d>2000||Math.abs(position.x)>2000||Math.abs(position.y)>2000)return item
+ return {...item,...position,w,d,outline:corners.map(p=>({x:(p.x-center.x)/w,y:(p.y-center.y)/d}))}
 }
