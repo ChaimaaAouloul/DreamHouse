@@ -347,3 +347,23 @@ test('pinch and pan the plan without drawing a room, then draw at the new zoom',
  await context.close()
  }
 })
+
+test('orbit selection reuses the rendered building textures',async({page})=>{
+ await start(page,'Scandinavian home')
+ await button(page,'3D').click()
+ const canvas=page.locator('.scene canvas')
+ const before=await canvas.screenshot()
+ await page.evaluate(()=>{
+ const original=HTMLCanvasElement.prototype.getContext
+ let count=0
+ Object.defineProperty(window,'newTextureContexts',{get:()=>count})
+ HTMLCanvasElement.prototype.getContext=function(type:string,...args:unknown[]){
+ if(type==='2d')count++
+ return Reflect.apply(original,this,[type,...args])
+ } as typeof original
+ })
+ await page.locator('.list').filter({hasText:'Sofa'}).click()
+ await expect(page.getByLabel('Name',{exact:true})).toHaveValue('Sofa')
+ await expect.poll(async()=>Buffer.compare(before,await canvas.screenshot())).not.toEqual(0)
+ expect(await page.evaluate(()=>Reflect.get(window,'newTextureContexts'))).toBe(0)
+})

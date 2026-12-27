@@ -17,11 +17,15 @@ function model(i:Item,below?:Project['floors'][number]){
  group.position.set(i.x,i.elevation,i.y)
  group.rotation.y=-rad(i.angle)
  group.userData.id=i.id
- const map=texture(i.material,w,d)
+ let map:T.CanvasTexture|null|undefined
+ function surface(){
+ if(map===undefined)map=texture(i.material,w,d)
+ return map
+ }
  function part(x:number,y:number,z:number,width:number,height:number,depth:number,tint=color,shape='box'){
  const geometry=shape==='round'?new RoundedBoxGeometry(width,height,depth,2,.055):shape==='leaf'?new T.SphereGeometry(1,12,10):new T.BoxGeometry(width,height,depth)
  const glass=i.material==='Glass'&&tint===color
- const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:tint,map:tint===color?map:null,metalness:i.material==="Metal"?.55:0,roughness:i.material==="Marble"?.18:.65,transparent:glass,opacity:glass?.38:1}))
+ const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:tint,map:tint===color?surface():null,metalness:i.material==="Metal"?.55:0,roughness:i.material==="Marble"?.18:.65,transparent:glass,opacity:glass?.38:1}))
  if(shape==='leaf')mesh.scale.set(width/2,height/2,depth/2)
  mesh.position.set(x,y,z)
  mesh.castShadow=!glass
@@ -40,7 +44,7 @@ function model(i:Item,below?:Project['floors'][number]){
  }
  const geometry=new T.ExtrudeGeometry(shape,{depth:.08,bevelEnabled:false})
  geometry.rotateX(-Math.PI/2)
- const slab=new T.Mesh(geometry,new T.MeshStandardMaterial({color,map,roughness:.7}))
+ const slab=new T.Mesh(geometry,new T.MeshStandardMaterial({color,map:surface(),roughness:.7}))
  slab.position.y=-.08;slab.receiveShadow=true
  group.add(slab)
  break
@@ -142,7 +146,14 @@ function model(i:Item,below?:Project['floors'][number]){
  return group
 }
 function dispose(root:T.Object3D){
- root.traverse(m=>{if(m instanceof T.Mesh||m instanceof T.Line){m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}})
+ const textures=new Set<T.Texture>()
+ root.traverse(m=>{
+ if(!(m instanceof T.Mesh||m instanceof T.Line))return
+ m.geometry.dispose()
+ if(m.material.map)textures.add(m.material.map)
+ m.material.dispose()
+ })
+ for(const map of textures)map.dispose()
 }
 type Props=EditorProps&{project:Project;floor:number;saveViews:(views:Viewpoint[])=>void}
 type Lighting='Daylight'|'Sunset'|'Night'
@@ -152,23 +163,22 @@ const presets={
  Sunset:{sky:'#ffcfac',sun:'#ffaa6b',strength:2.35,ambient:1.24,altitude:4},
  Night:{sky:'#202944',sun:'#9abaff',strength:.55,ambient:.52,altitude:14}
 }
-function createBuilding(project:Project,floor:number,cut:boolean,selected?:string){
+function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
  const root=new T.Group()
  let base=0
  let lights=0
- project.floors.slice(0,cut?floor+1:undefined).forEach((f,index)=>{
+ floors.slice(0,cut?floor+1:undefined).forEach((f,index)=>{
  const items=resolve(f.items)
  const {runs,display}=cutaway(items,cut&&index===floor)
  const apertures=display.filter(opening)
  function add(i:Item){
- const obj=model(i,project.floors[index-1])
+ const obj=model(i,floors[index-1])
  obj.position.y+=base
  if(index!==floor)obj.userData.id=undefined
  for(const light of obj.children.filter(child=>child instanceof T.PointLight)){
  if(lights++>=8)obj.remove(light)
  }
  root.add(obj)
- if(index===floor&&i.id===selected)root.add(new T.BoxHelper(obj,0x008d6d))
  }
  for(const item of display){
  if(item.kind==='Wall'||(cut&&roofs.includes(item.kind)))continue
@@ -190,6 +200,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  editing.current={save,selected,snap}
  const mount=useRef<HTMLDivElement>(null)
  const building=useRef(new T.Group())
+ const highlight=useRef<T.BoxHelper>(undefined)
  const [walk,setWalk]=useState(false)
  const [light,setLight]=useState<Lighting>('Daylight')
  const [cut,setCut]=useState(true)
@@ -344,7 +355,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  if(!object||!origin||object.userData.id!==editing.current.selected)return
  const item=current.current.floors[floor].items.find(i=>i.id===object.userData.id)
  if(!item||['Room','Wall','Door','Window'].includes(item.kind))return
- const helper=object.parent?.children.find(child=>child instanceof T.BoxHelper) as T.BoxHelper|undefined
+ const helper=highlight.current
  drag={pointer:e.pointerId,object,item,helper,offsetX:item.x-origin.x,offsetY:item.y-origin.y}
  controls.enabled=false
  canvas.setPointerCapture(e.pointerId)
@@ -409,10 +420,29 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  useEffect(()=>changeLight.current(light),[light,project.environment])
  useEffect(()=>{
  const group=building.current
- const objects=createBuilding(project,floor,cut&&!walk,selected)
+ const objects=createBuilding(project.floors,floor,cut&&!walk)
  group.add(objects)
  invalidate.current()
  return ()=>{dispose(objects);group.remove(objects)}
+ },[project.floors,floor,cut,walk])
+ useEffect(()=>{
+ if(!selected)return
+ const group=building.current
+ const objects=group.children[0]?.children.filter(obj=>obj.userData.id===selected)??[]
+ if(!objects.length)return
+ // A freestanding wall can contain several solids around an opening.
+ const combined=new T.Box3()
+ for(const obj of objects)combined.expandByObject(obj)
+ const helper=objects.length===1?new T.BoxHelper(objects[0],0x008d6d):new T.Box3Helper(combined,0x008d6d)
+ if(helper instanceof T.BoxHelper)highlight.current=helper
+ group.add(helper)
+ invalidate.current()
+ return ()=>{
+ highlight.current=undefined
+ group.remove(helper)
+ helper.dispose()
+ invalidate.current()
+ }
  },[project.floors,floor,cut,walk,selected])
  return <><div className="scene" ref={mount}>{error&&<p>3D needs WebGL 2. Enable hardware acceleration or use the 2D plan.</p>}</div>
  {!error&&<Viewpoints views={project.floors[floor].viewpoints??[]} change={saveViews} capture={()=>getView.current?.()} open={view=>{

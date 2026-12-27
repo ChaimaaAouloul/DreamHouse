@@ -99,3 +99,8 @@
 
 - All 36 checks passed locally and on GitHub Actions for a5f6073. Pages remains disabled.
 - Added two-finger plan pan and zoom. The second touch cancels pending drawing or movement, including outline taps. Chromium touch events exercised pinch, pan and subsequent drawing. Drawing, opening placement and persistence also passed on Chromium, Firefox and WebKit.
+
+## 2026-12-27T12:17:34Z
+
+- All 37 touch-release checks passed locally and GitHub Actions verified ee61430. Pages still awaits activation.
+- 3D selection now updates the outline while retaining the rendered building geometry and textures. A Chromium regression detected the visual highlight with zero new 2D texture contexts. Direct movement and placement still passed.
