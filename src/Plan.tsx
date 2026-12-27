@@ -1,4 +1,5 @@
 import {useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
+import {type EditorProps,catalogType,droppedKind} from './placement'
 import {Minus,Plus,Scan} from 'lucide-react'
 import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,roomArea,insideRoom,world,roofs,opening,round,create,attach,resolve} from './model'
 
@@ -27,8 +28,7 @@ export function Symbol2D({i}:{i:Item}){
  default:return base
  }
 }
-export type EditorProps={items:Item[];selected?:string;select:(id?:string)=>void;save:(items:Item[])=>void}
-export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool:string;setTool:(s:string)=>void;snap:boolean;height:number}&EditorProps){
+export function Plan({items,selected,select,save,place,tool,setTool,snap,height}:{tool:string;setTool:(s:string)=>void;height:number}&EditorProps){
  const svg=useRef<SVGSVGElement>(null)
  const [size,setSize]=useState([800,600])
  const [box]=useState(()=>bounds(items))
@@ -50,7 +50,7 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
  const scale=Math.max(.001,Math.min(size[0]/12,size[1]/9)*zoom)
  const width=size[0]/scale,depth=size[1]/scale
  const grid=(n:number)=>snap?Math.round(n*10)/10:round(n)
- function point(e:PointerEvent){
+ function point(e:{clientX:number;clientY:number}){
  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse())
  return {x:grid(p.x),y:grid(p.y)}
  }
@@ -127,7 +127,11 @@ export function Plan({items,selected,select,save,tool,setTool,snap,height}:{tool
 
  const changeZoom=(factor:number)=>setZoom(z=>Math.min(8,Math.max(.15,z*factor)))
  return <>
- <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=null;guide({});preview(undefined)}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
+ <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onDragOver={e=>{if(e.dataTransfer.types.includes(catalogType))e.preventDefault()}} onDrop={e=>{
+ e.preventDefault()
+ const kind=droppedKind(e.dataTransfer)
+ if(kind)place(kind,point(e))
+ }} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=null;guide({});preview(undefined)}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
  <defs>
  <pattern id="grid" width=".5" height=".5" patternUnits="userSpaceOnUse"><circle cx=".25" cy=".25" r=".014" fill="#98aaa4"/></pattern>
  <pattern id="Wood" width="1.3" height=".22" patternUnits="userSpaceOnUse"><path d="M0 0H1.3M0 0V.22" stroke="#72533838" strokeWidth=".012"/></pattern>

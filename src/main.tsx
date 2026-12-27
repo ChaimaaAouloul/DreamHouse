@@ -1,12 +1,13 @@
 import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
-import {type Item,type Project,create,categories,hostEdge,roomArea,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {type Point,type Item,type Project,create,edges,categories,hostEdge,roomArea,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
 import {Challenge} from './Challenge'
 import {FloorActions} from './Floors'
+import {catalogType,kinds,snapPoint} from './placement'
 import {Plan,Symbol2D} from './Plan'
 import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/600.css'
@@ -95,6 +96,17 @@ function App(){
  if(opening(i)){i=attach(i,items);if(!i.anchor){warn('Draw a room or wall first');return}}
  save([...items,i]);select(i.id);setTool('Select');toggle('')
  }
+ function place(kind:string,point?:Point){
+ const target=item??items.find(i=>i.kind==='Room')
+ const pointOnWall=target&&edges(target)[0]
+ const i=create(kind,0,0)
+ const start=point??(opening(i)&&pointOnWall?pointOnWall:target)
+ if(start)Object.assign(i,snapPoint(start,snap))
+ if(roofs.includes(kind))i.elevation=f.height
+ if(kind==='Painting')i.elevation=1
+ if(kind==='Stairs')i.h=f.height
+ put(i)
+ }
  function duplicate(){if(item)put({...item,id:uid(),x:item.x+.5,y:item.y+.5})}
  useEffect(()=>{
  function key(e:KeyboardEvent){
@@ -122,7 +134,7 @@ function App(){
  window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)
  })
  if(!ready)return <div className="loading">Opening DreamHouse…</div>
- const editor={items,selected,select,save}
+ const editor={items,selected,select,save,place,snap}
  const all=project.floors.flatMap(f=>f.items)
  const area=all.filter(i=>i.kind==='Room').reduce((s,i)=>s+roomArea(i),0)
  return <main className={dark?'dark':''}>
@@ -141,17 +153,12 @@ function App(){
  <h2>Catalog</h2>
  <input className="search" type="search" placeholder="Find an item" aria-label="Search catalog" value={query} onChange={e=>search(e.target.value)}/>
  <div className="tabs">{Object.keys(categories).map(c=><button key={c} aria-pressed={c===category&&!query} onClick={()=>{categorySet(c);search('')}}>{c}</button>)}</div>
- <div className="cards">{(query?Object.values(categories).flat().filter(k=>k.toLowerCase().includes(query.toLowerCase())):categories[category]).map(kind=>{
- const i=create(kind,0,0,{elevation:roofs.includes(kind)?f.height:kind==='Painting'?1:kind==='Window'?.85:0})
- if(kind==='Stairs')i.h=f.height
- return <button key={kind} onClick={()=>{
- const target=item??items.find(i=>i.kind==='Room')
- if(target){
- i.x=target.x;i.y=target.y
- if(opening(i)&&target.kind==='Room')i.y-=target.d/2
- }
- put(i)
- }}><svg viewBox={[-.25,-.25,i.w+.5,i.d+.5].join(' ')} stroke="#3a4639" strokeWidth=".025"><Symbol2D i={i}/></svg>{kind}</button>
+ <div className="cards">{(query?kinds.filter(k=>k.toLowerCase().includes(query.toLowerCase())):categories[category]).map(kind=>{
+ const i=create(kind,0,0)
+ return <button key={kind} draggable onDragStart={e=>{
+ e.dataTransfer.setData(catalogType,kind)
+ e.dataTransfer.effectAllowed='copy'
+ }} onClick={()=>place(kind)}><svg viewBox={[-.25,-.25,i.w+.5,i.d+.5].join(' ')} stroke="#3a4639" strokeWidth=".025"><Symbol2D i={i}/></svg>{kind}</button>
  })}</div>
  </aside>
  <section>
@@ -160,7 +167,7 @@ function App(){
  <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
  <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button>
  <button title="Mark Before image" aria-pressed={!!before} onClick={()=>frame(items).then(img=>{setBefore(img);notify('Before image captured')}).catch(e=>notify(e.message))}><Camera/></button></div>
- {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project} saveViews={viewpoints=>edit({viewpoints})}/></Suspense>:<Plan key={floor+":"+documentKey} {...editor} {...{tool,setTool,snap,height:f.height}}/>}
+ {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project} saveViews={viewpoints=>edit({viewpoints})}/></Suspense>:<Plan key={floor+":"+documentKey} {...editor} {...{tool,setTool,height:f.height}}/>}
  {!['Select','Outline'].includes(tool)&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
  <div className="bar floors"><Layers/><select aria-label="Floor" value={floor} onChange={e=>{level(+e.target.value);select(undefined)}}>{project.floors.map((g,n)=><option key={n} value={n}>{g.name}</option>)}</select>
  <button title="Add floor" disabled={project.floors.length>=20} onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>

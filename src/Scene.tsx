@@ -6,7 +6,7 @@ import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,edges,solids,rad} from './model'
-import type {EditorProps} from './Plan'
+import {type EditorProps,catalogType,droppedKind} from './placement'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
 function model(i:Item){
@@ -185,7 +185,7 @@ function createBuilding(project:Project,floor:number,cut:boolean,selected?:strin
  return root
 }
 
-export default function Scene({project,floor,select,selected,saveViews}:Props){
+export default function Scene({project,floor,select,selected,saveViews,place}:Props){
  const mount=useRef<HTMLDivElement>(null)
  const building=useRef(new T.Group())
  const [walk,setWalk]=useState(false)
@@ -199,6 +199,8 @@ export default function Scene({project,floor,select,selected,saveViews}:Props){
  const getView=useRef<()=>Omit<Viewpoint,'id'|'name'>>(undefined)
  const applyView=useRef<(view:Viewpoint)=>void>(undefined)
  const pending=useRef<Viewpoint>(undefined)
+ const placement=useRef(place)
+ placement.current=place
  const current=useRef(project)
  current.current=project
  const base=project.floors.slice(0,floor).reduce((s,f)=>s+f.height,0)
@@ -304,6 +306,27 @@ export default function Scene({project,floor,select,selected,saveViews}:Props){
  invalidate.current()
  })
  resize.observe(root)
+ function pointerRay(e:MouseEvent){
+ const rect=canvas.getBoundingClientRect()
+ const ray=new T.Raycaster()
+ ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera)
+ return ray
+ }
+ const floorPlane=new T.Plane(new T.Vector3(0,1,0),-base)
+ function groundPoint(e:MouseEvent){
+ const position=pointerRay(e).ray.intersectPlane(floorPlane,new T.Vector3())
+ if(!position||Math.abs(position.x)>100||Math.abs(position.z)>100)return
+ return {x:position.x,y:position.z}
+ }
+ canvas.ondragover=e=>{
+ if(e.dataTransfer?.types.includes(catalogType)&&groundPoint(e))e.preventDefault()
+ }
+ canvas.ondrop=e=>{
+ e.preventDefault()
+ const point=groundPoint(e)
+ const kind=e.dataTransfer&&droppedKind(e.dataTransfer)
+ if(kind&&point)placement.current(kind,point)
+ }
  let start=[0,0]
  canvas.onpointerdown=e=>{start=[e.clientX,e.clientY];if(walk)canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
@@ -315,9 +338,7 @@ export default function Scene({project,floor,select,selected,saveViews}:Props){
  }
  canvas.onpointerup=e=>{
  if(Math.hypot(start[0]-e.clientX,start[1]-e.clientY)>5)return
- const ray=new T.Raycaster()
- ray.setFromCamera(new T.Vector2(e.offsetX/root.clientWidth*2-1,1-e.offsetY/root.clientHeight*2),camera)
- const hit=ray.intersectObject(building.current).find(hit=>hit.object.parent?.userData.id)
+ const hit=pointerRay(e).intersectObject(building.current).find(hit=>hit.object.parent?.userData.id)
  select(hit?.object.parent?.userData.id)
  }
  window.addEventListener('keydown',key)

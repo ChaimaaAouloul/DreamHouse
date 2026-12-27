@@ -65,3 +65,7 @@
 ## 2026-12-27T11:55:41Z
 
 - Installed Playwright browser dependencies. All twelve Firefox and WebKit checks passed against the production preview, covering drawing, saved edits, keyboard placement, challenge state, floor operations, mobile layout, and modal keyboard focus. Added these engines to CI.
+
+## 2026-12-27T11:56:56Z
+
+- Catalog drag and drop uses the active floor in both views. Production build and Chromium drop, switch view and undo regression passed.
