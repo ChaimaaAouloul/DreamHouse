@@ -1,3 +1,4 @@
+import {stairwells} from './stairwells'
 import {useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {Viewpoints} from './Viewpoints'
@@ -9,7 +10,7 @@ import {type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,edges
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
-function model(i:Item){
+function model(i:Item,below?:Project['floors'][number]){
  const group=new T.Group()
  const {w,d,h,color,kind}=i
  group.position.set(i.x,i.elevation,i.y)
@@ -30,8 +31,12 @@ function model(i:Item){
  const wood='#a57a50'
  switch(kind){
  case 'Room':{
- if(!i.outline){part(0,-.04,0,w,.08,d);break}
+ const holes=stairwells(i,below)
+ if(!i.outline&&!holes.length){part(0,-.04,0,w,.08,d);break}
  const shape=new T.Shape(profile(i).map(p=>new T.Vector2(p.x,-p.y)))
+ for(const hole of holes){
+ shape.holes.push(new T.Path(hole.map(p=>new T.Vector2(p.x,-p.y))))
+ }
  const geometry=new T.ExtrudeGeometry(shape,{depth:.08,bevelEnabled:false})
  geometry.rotateX(-Math.PI/2)
  const slab=new T.Mesh(geometry,new T.MeshStandardMaterial({color,map,roughness:.7}))
@@ -155,7 +160,7 @@ function createBuilding(project:Project,floor:number,cut:boolean,selected?:strin
  // Lift the two far walls in plan view so their windows retain solid sills.
  const lowWall=(edge:Item)=>cut&&index===floor&&Math.cos(rad(edge.angle))-.65*Math.sin(rad(edge.angle))<0
  function add(i:Item){
- const obj=model(i)
+ const obj=model(i,project.floors[index-1])
  obj.position.y+=base
  if(index!==floor)obj.userData.id=undefined
  for(const light of obj.children.filter(child=>child instanceof T.PointLight)){

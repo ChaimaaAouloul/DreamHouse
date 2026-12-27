@@ -77,3 +77,7 @@
 ## 2026-12-27T12:01:07Z
 
 - Chromium failed keyboard focus in the new-design dialog. Explicit initial focus and cleanup before unmount passed twice on each engine. Template backup round trips, invalid polygon wall references and a share-link check for private query parameters passed.
+
+## 2026-12-27T12:03:15Z
+
+- All 29 checks passed locally after the focus fix. Three more stairwell tests passed on the rebuilt preview, including the Luxury mansion upper lounge at 31.26 m², rotated stairs, overlapping footprints, and concave room boundaries. Openings crossing a wall remain unsupported.

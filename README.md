@@ -52,6 +52,8 @@ New designs also include a luxury mansion, small apartment, tiny house, Scandina
 
 The plan supports rectangular and polygonal rooms, angled wall segments, and multiple floors. Ceiling heights control the distance between levels. The floor selector switches levels. With the selection cleared, use Properties to copy, reorder or remove floors. Drag catalog cards onto the plan or 3D floor to place items directly. In Orbit mode, select furniture and drag it to move it. Press Escape during a drag to cancel, or drag the background to orbit. Use the mobile footer buttons for the catalog and inspector.
 
+Stairs automatically cut a dashed opening in the room above when their top reaches the slab and the footprint fits entirely inside one room. Move, rotate or resize the stairs on the lower floor to adjust the opening. Room and project areas exclude stair openings. Overlapping openings are counted only for the first valid staircase.
+
 ## Saving and sharing
 
 - **Projects** opens the IndexedDB library. Duplicate designs before experimenting. Browser data can be cleared, so save JSON backups for long-term storage.

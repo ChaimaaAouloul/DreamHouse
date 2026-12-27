@@ -1,5 +1,6 @@
+import {totalArea} from './stairwells'
 import {CircleCheck,Circle} from 'lucide-react'
-import {insideRoom,roomArea,round,type Item,type Project} from './model'
+import {insideRoom,round,type Item,type Project} from './model'
 import {challenges} from './templates'
 
 function inRoom(items:Item[],item:Item){
@@ -7,8 +8,7 @@ function inRoom(items:Item[],item:Item){
 }
 export function goals(project:Project):Record<string,boolean>{
  const items=project.floors.flatMap(f=>f.items)
- const rooms=items.filter(i=>i.kind==='Room')
- const area=rooms.reduce((sum,i)=>sum+roomArea(i),0)
+ const area=totalArea(project)
  const total=items.reduce((sum,i)=>sum+i.cost,0)
  const indoor=project.floors.map(f=>f.items.filter(i=>inRoom(f.items,i)))
  const includes=(kind:string)=>indoor.some(list=>list.some(i=>i.kind===kind))

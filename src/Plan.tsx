@@ -1,21 +1,33 @@
+import {stairwells,usableArea} from './stairwells'
 import {useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind} from './placement'
 import {Minus,Plus,Scan} from 'lucide-react'
-import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,roomArea,insideRoom,world,roofs,opening,round,create,attach,resolve} from './model'
+import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,insideRoom,world,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
-export function Symbol2D({i}:{i:Item}){
+export function Symbol2D({i,below}:{i:Item;below?:Floor}){
  const {w,d,color,kind}=i
  const rect=(x:number,y:number,width:number,height:number,fill=color,rx=.05)=><rect {...{x,y,width,height,fill,rx}}/>
  const base=rect(0,0,w,d,color,.015)
  const corners=profile(i)
- const polygon=corners.map(p=>[p.x+w/2,p.y+d/2].join(',')).join(' ')
+ const polygon=(corners:Point[])=>corners.map(p=>[p.x+w/2,p.y+d/2].join(',')).join(' ')
  const center=insideRoom(i,i)?{x:0,y:0}:corners.reduce((best,p)=>{
  const mid={x:p.x*.8,y:p.y*.8}
  return insideRoom(world(mid,i),i)?mid:best
  },{x:0,y:0})
  switch(kind){
- case 'Room':return <><polygon points={polygon} fill={color}/><polygon points={polygon} fill={['Wood','Tile','Marble','Fabric','Glass','Concrete','Stone','Metal'].includes(i.material)?'url(#'+i.material+')':'none'} stroke="#37423f" strokeWidth={i.thickness}/><text x={w/2+center.x} y={i.outline?d/2+center.y:d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(roomArea(i))} m²</tspan></text></>
+ case 'Room':{
+ const holes=stairwells(i,below)
+ const slab=[corners,...holes].map(points=>'M'+polygon(points)+'Z').join(' ')
+ const patterned=['Wood','Tile','Marble','Fabric','Glass','Concrete','Stone','Metal'].includes(i.material)
+ return <>
+ <path d={slab} fillRule="evenodd" stroke="none" fill={color}/>
+ <path d={slab} fillRule="evenodd" stroke="none" fill={patterned?'url(#'+i.material+')':'none'}/>
+ <polygon points={polygon(corners)} fill="none" stroke="#37423f" strokeWidth={i.thickness}/>
+ {holes.map((hole,index)=><polygon key={index} aria-label="Stairwell" points={polygon(hole)} strokeDasharray=".12 .06" strokeWidth=".04" fill="none"/>)}
+ <text x={w/2+center.x} y={i.outline?d/2+center.y:d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(usableArea(i,holes))} m²</tspan></text>
+ </>
+ }
  case 'Stairs':return <>{base}{Array.from({length:14},(_,n)=><path key={n} d={'M0 '+n*d/14+'h'+w}/>)}</>
  case 'Pool':case 'Sink':case 'Bath':return <>{base}{rect(w*.07,d*.07,w*.86,d*.86,'#8bcdd6')}</>
  case 'Lamp':case 'Lantern':case 'Vase':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
@@ -28,7 +40,7 @@ export function Symbol2D({i}:{i:Item}){
  default:return base
  }
 }
-export function Plan({items,selected,select,save,place,tool,setTool,snap,height}:{tool:string;setTool:(s:string)=>void;height:number}&EditorProps){
+export function Plan({items,selected,select,save,place,tool,setTool,snap,height,below}:{below?:Floor;tool:string;setTool:(s:string)=>void;height:number}&EditorProps){
  const svg=useRef<SVGSVGElement>(null)
  const [size,setSize]=useState([800,600])
  const [box]=useState(()=>bounds(items))
@@ -147,7 +159,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height}
  {list.filter(i=>!roofs.includes(i.kind)||selected===i.id).sort((a,b)=>layer(a)-layer(b)).map(i=>{
  const {x,y,w,d,angle,id}=i
  return <g key={id} data-name={i.name} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
- <Symbol2D i={i}/>
+ <Symbol2D i={i} below={below}/>
  {selected===id&&<g className="selection" stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
  {!opening(i)&&tool==='Select'&&<>
  <path d={'M'+w/2+' 0v-.5'}/><circle cx={w/2} cy={-.5} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Rotate')}/>

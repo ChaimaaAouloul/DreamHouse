@@ -37,3 +37,7 @@ export function contains(points:Point[],p:Point){
  }
  return hit
 }
+
+export function boundariesIntersect(a:Point[],b:Point[]){
+ return a.some((p,i)=>b.some((q,j)=>crosses(p,a[(i+1)%a.length],q,b[(j+1)%b.length])))
+}

@@ -1,7 +1,8 @@
+import {totalArea} from './stairwells'
 import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
-import {type Point,type Item,type Project,create,edges,categories,hostEdge,roomArea,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {type Point,type Item,type Project,create,edges,categories,hostEdge,clamp,local,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
@@ -136,7 +137,7 @@ function App(){
  if(!ready)return <div className="loading">Opening DreamHouse…</div>
  const editor={items,selected,select,save,place,snap}
  const all=project.floors.flatMap(f=>f.items)
- const area=all.filter(i=>i.kind==='Room').reduce((s,i)=>s+roomArea(i),0)
+ const area=totalArea(project)
  return <main className={dark?'dark':''}>
  <header><strong><img src="./logo.svg"/>DreamHouse</strong>
  <button title="New design" onClick={()=>show('New design')}><Plus/><span>New</span></button>
@@ -167,7 +168,7 @@ function App(){
  <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
  <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button>
  <button title="Mark Before image" aria-pressed={!!before} onClick={()=>frame(items).then(img=>{setBefore(img);notify('Before image captured')}).catch(e=>notify(e.message))}><Camera/></button></div>
- {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project} saveViews={viewpoints=>edit({viewpoints})}/></Suspense>:<Plan key={floor+":"+documentKey} {...editor} {...{tool,setTool,height:f.height}}/>}
+ {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project} saveViews={viewpoints=>edit({viewpoints})}/></Suspense>:<Plan below={project.floors[floor-1]} key={floor+":"+documentKey} {...editor} {...{tool,setTool,height:f.height}}/>}
  {!['Select','Outline'].includes(tool)&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
  <div className="bar floors"><Layers/><select aria-label="Floor" value={floor} onChange={e=>{level(+e.target.value);select(undefined)}}>{project.floors.map((g,n)=><option key={n} value={n}>{g.name}</option>)}</select>
  <button title="Add floor" disabled={project.floors.length>=20} onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>

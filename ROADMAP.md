@@ -11,7 +11,7 @@
 ## Editing priorities
 
 - Improve the distinction between a shared wall and two adjacent room boundaries.
-- Add editable stairwell voids and room corner constraints.
+- Add room corner constraints and support stair openings across room boundaries.
 
 ## Visualization and sharing
 
