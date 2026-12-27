@@ -5,7 +5,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {type Item,type Project,roofs,bounds,resolve,edges,solids,rad} from './model'
 import type {EditorProps} from './Plan'
-import {Footprints,Orbit} from 'lucide-react'
+import {Footprints,Orbit,Scan} from 'lucide-react'
 
 function model(i:Item){
  const group=new T.Group()
@@ -128,54 +128,158 @@ function dispose(root:T.Object3D){
  root.traverse(m=>{if(m instanceof T.Mesh||m instanceof T.Line){m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}})
 }
 type Props=EditorProps&{project:Project;floor:number}
+type Lighting='Daylight'|'Sunset'|'Night'
+const directions={w:'Forward',a:'Left',s:'Back',d:'Right'}
+const presets={
+ Daylight:{sky:'#d5e7ee',sun:'#fff5e4',strength:2.1,ambient:1.7,altitude:14},
+ Sunset:{sky:'#ffcfac',sun:'#ffaa6b',strength:2.35,ambient:1.24,altitude:4},
+ Night:{sky:'#202944',sun:'#9abaff',strength:.55,ambient:.52,altitude:14}
+}
+function createBuilding(project:Project,floor:number,cut:boolean,selected?:string){
+ const root=new T.Group()
+ let base=0
+ let lights=0
+ project.floors.slice(0,cut?floor+1:undefined).forEach((f,index)=>{
+ const items=resolve(f.items)
+ // Lift the two far walls in plan view so their windows retain solid sills.
+ const lowWall=(edge:Item)=>cut&&index===floor&&Math.cos(rad(edge.angle))-.65*Math.sin(rad(edge.angle))<0
+ function add(i:Item){
+ const obj=model(i)
+ obj.position.y+=base
+ if(index!==floor)obj.userData.id=undefined
+ for(const light of obj.children.filter(child=>child instanceof T.PointLight)){
+ if(lights++>=8)obj.remove(light)
+ }
+ root.add(obj)
+ if(index===floor&&i.id===selected)root.add(new T.BoxHelper(obj,0x008d6d))
+ }
+ for(const i of items){
+ if(cut&&roofs.includes(i.kind))continue
+ if(i.kind!=='Wall'){
+ if(lowWall(i)&&i.kind==='Window')add({...i,elevation:.28,h:.34})
+ else if(lowWall(i)&&i.kind==='Door')add({...i,h:.64})
+ else add(i)
+ }
+ for(const edge of edges(i)){
+ const low=lowWall(edge)
+ const apertures=low?items.map(item=>item.kind==='Window'?{...item,elevation:.28,h:.34}:item):items
+ for(const block of solids(edge,apertures)){
+ const h=low?Math.min(.62-block.elevation,block.h):block.h
+ if(h>.001)add({...block,kind:'Solid',color:i.facade??block.color,h})
+ }
+ }
+ }
+ base+=f.height
+ })
+ return root
+}
+
 export default function Scene({project,floor,select,selected}:Props){
  const mount=useRef<HTMLDivElement>(null)
  const building=useRef(new T.Group())
  const [walk,setWalk]=useState(false)
- const [light,setLight]=useState('Daylight')
+ const [light,setLight]=useState<Lighting>('Daylight')
  const [cut,setCut]=useState(true)
  const [error,setError]=useState(false)
+ const keys=useRef(new Set<string>())
+ const invalidate=useRef(()=>{})
+ const changeLight=useRef<(l:Lighting)=>void>(()=>{})
+ const resetCamera=useRef(()=>{})
+ const current=useRef(project)
+ current.current=project
+ const base=project.floors.slice(0,floor).reduce((s,f)=>s+f.height,0)
  useEffect(()=>{
  const root=mount.current!
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(48,1,.03,400)
  let renderer:T.WebGLRenderer
  try{renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch{setError(true);return}
- renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+ renderer.setPixelRatio(Math.min(1.75,devicePixelRatio))
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
  const canvas=renderer.domElement
  root.append(canvas)
- const night=light==='Night',sunset=light==='Sunset'
- scene.background=new T.Color(night?'#202944':sunset?'#ffcfac':'#d5e7ee')
- scene.fog=new T.Fog(scene.background,25,105)
- const sun=new T.DirectionalLight(night?'#9abaff':sunset?'#ffaa6b':'#fff5e4',night?.55:2.1)
- sun.position.set(8,sunset?4:14,5)
+ const sun=new T.DirectionalLight()
+ const sky=new T.HemisphereLight('#ffffff','#d1c1ae')
  sun.castShadow=true
- Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16})
+ Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:100})
  sun.shadow.mapSize.set(1536,1536)
  sun.shadow.normalBias=.018
- const ground=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({color:'#a4b89a'}))
+ const ground=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({color:'#a4b89a',map:texture('Stone',300,300)}))
  ground.rotation.x=-Math.PI/2
  ground.position.y=-.1
  ground.receiveShadow=true
- scene.add(building.current,ground,sun,new T.HemisphereLight('#ffffff','#d1c1ae',night?.52:1.7))
- const base=project.floors.slice(0,floor).reduce((s,f)=>s+f.height,0)
+ scene.add(building.current,ground,sun,sun.target,sky)
  const controls=new OrbitControls(camera,canvas)
- const box=bounds(project.floors[floor].items)
+ controls.maxPolarAngle=Math.PI*.49
+ controls.enabled=!walk
+ const held=keys.current
+ function stopMoving(){held.clear()}
+ function key(e:KeyboardEvent){
+ const code=e.key.toLowerCase()
+ if(e.type==='keyup'){held.delete(code);return}
+ if(!walk||(e.target as HTMLElement).matches('input,select,textarea')||document.querySelector('[role=dialog]'))return
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(code)){
+ e.preventDefault();held.add(code);invalidate.current()
+ }
+ }
+ let request=0
+ let last=0
+ function draw(time:number){
+ request=0
+ const speed=Math.min(.05,(time-last)/1000)*3
+ last=time
+ if(walk&&held.size){
+ const forward=Number(held.has('w')||held.has('arrowup'))-Number(held.has('s')||held.has('arrowdown'))
+ const right=Number(held.has('d')||held.has('arrowright'))-Number(held.has('a')||held.has('arrowleft'))
+ camera.position.add(new T.Vector3(right,0,-forward).normalize().applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(speed))
+ invalidate.current()
+ }
+ renderer.render(scene,camera)
+ }
+ invalidate.current=()=>{if(!request)request=requestAnimationFrame(draw)}
+ controls.addEventListener('change',invalidate.current)
+ resetCamera.current=()=>{
+ const items=current.current.floors[floor].items
+ const box=bounds(items)
  const distance=Math.max(box.w,box.d,6)*Math.max(1,root.clientHeight/root.clientWidth)
  camera.position.set(box.x+distance*.65,base+distance,box.y+distance)
  controls.target.set(box.x,base,box.y)
- controls.maxPolarAngle=Math.PI*.49
  controls.update()
- controls.enabled=!walk
- if(walk){camera.position.set(0,base+1.6,1);camera.rotation.set(0,0,0,'YXZ')}
- const keys=new Set<string>()
- const key=(e:KeyboardEvent)=>{if(e.type==='keydown')keys.add(e.key.toLowerCase());else keys.delete(e.key.toLowerCase())}
- const resize=new ResizeObserver(()=>{camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix();renderer.setSize(root.clientWidth,root.clientHeight)})
+ if(walk){
+ const room=items.find(i=>i.kind==='Room')
+ camera.position.set(room?.x??box.x,base+1.6,room?room.y+room.d*.32:box.y)
+ camera.rotation.set(-.13,0,0,'YXZ')
+ }
+ invalidate.current()
+ }
+ resetCamera.current()
+ changeLight.current=value=>{
+ const mode=presets[value]
+ scene.background=new T.Color(mode.sky)
+ scene.fog=new T.Fog(mode.sky,25,105)
+ sky.intensity=mode.ambient
+ sun.color.set(mode.sun);sun.intensity=mode.strength
+ sun.target.position.copy(controls.target)
+ sun.position.copy(sun.target.position).add(new T.Vector3(8,mode.altitude,5))
+ invalidate.current()
+ }
+ changeLight.current(light)
+ const resize=new ResizeObserver(()=>{
+ camera.aspect=root.clientWidth/root.clientHeight
+ camera.updateProjectionMatrix()
+ renderer.setSize(root.clientWidth,root.clientHeight)
+ invalidate.current()
+ })
  resize.observe(root)
  let start=[0,0]
  canvas.onpointerdown=e=>{start=[e.clientX,e.clientY];if(walk)canvas.setPointerCapture(e.pointerId)}
- canvas.onpointermove=e=>{if(walk&&e.buttons){camera.rotation.y-=e.movementX*.005;camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-e.movementY*.005,-1.45,1.45)}}
+ canvas.onpointermove=e=>{
+ if(walk&&e.buttons){
+ camera.rotation.y-=e.movementX*.005
+ camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-e.movementY*.005,-1.45,1.45)
+ invalidate.current()
+ }
+ }
  canvas.onpointerup=e=>{
  if(Math.hypot(start[0]-e.clientX,start[1]-e.clientY)>5)return
  const ray=new T.Raycaster()
@@ -183,47 +287,35 @@ export default function Scene({project,floor,select,selected}:Props){
  const hit=ray.intersectObject(building.current).find(hit=>hit.object.parent?.userData.id)
  select(hit?.object.parent?.userData.id)
  }
- window.addEventListener('keydown',key);window.addEventListener('keyup',key)
- const clock=new T.Clock()
- renderer.setAnimationLoop(()=>{
- const speed=Math.min(.08,clock.getDelta())*3
- if(walk){
- const forward=Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown'))
- const right=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))
- camera.position.add(new T.Vector3(right,0,-forward).applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(speed))
+ window.addEventListener('keydown',key)
+ window.addEventListener('keyup',key)
+ window.addEventListener('blur',stopMoving)
+ return ()=>{
+ window.removeEventListener('keydown',key)
+ window.removeEventListener('keyup',key)
+ window.removeEventListener('blur',stopMoving)
+ stopMoving()
+ resize.disconnect()
+ cancelAnimationFrame(request)
+ controls.dispose();scene.remove(building.current);dispose(scene);sun.shadow.dispose();renderer.dispose();canvas.remove()
  }
- renderer.render(scene,camera)
- })
- return ()=>{window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);resize.disconnect();renderer.setAnimationLoop(null);controls.dispose();scene.remove(building.current);dispose(scene);sun.shadow.dispose();renderer.dispose();canvas.remove()}
- },[walk,light,floor])
+ },[walk,floor,base])
+ useEffect(()=>changeLight.current(light),[light])
  useEffect(()=>{
  const group=building.current
- let base=0
- project.floors.slice(0,cut?floor+1:undefined).forEach((f,index)=>{
- const items=resolve(f.items)
- function add(i:Item){
- const obj=model(i)
- obj.position.y+=base
- if(index!==floor)obj.userData.id=undefined
- group.add(obj)
- if(index===floor&&i.id===selected)group.add(new T.BoxHelper(obj,0x008d6d))
- }
- for(const i of items){
- if(cut&&!walk&&roofs.includes(i.kind))continue
- if(i.kind!=='Wall')add(i)
- for(const edge of edges(i))for(const block of solids(edge,items)){
- if(cut&&!walk&&index===floor&&block.elevation>.65)continue
- add({...block,kind:'Solid',color:i.facade??block.color,h:cut&&!walk&&index===floor?Math.min(.65,block.h):block.h})
- }
- }
- base+=f.height
- })
- return ()=>{dispose(group);group.clear()}
+ const objects=createBuilding(project,floor,cut&&!walk,selected)
+ group.add(objects)
+ invalidate.current()
+ return ()=>{dispose(objects);group.remove(objects)}
  },[project,floor,cut,walk,selected])
  return <><div className="scene" ref={mount}>{error&&<p>3D needs WebGL 2. Enable hardware acceleration or use the 2D plan.</p>}</div>
  <div className="zoom bar">
+ <button title="Reset camera" onClick={()=>resetCamera.current()}><Scan/></button>
  <button onClick={()=>setWalk(!walk)}>{walk?<Orbit/>:<Footprints/>}{walk?'Orbit':'Walk'}</button>
- <button aria-pressed={cut} onClick={()=>setCut(!cut)}>Cutaway</button>
- <select aria-label="Lighting" value={light} onChange={e=>setLight(e.target.value)}>{['Daylight','Sunset','Night'].map(t=><option key={t}>{t}</option>)}</select>
- </div>{walk&&<div className="hint">WASD to move · Drag to look</div>}</>
+ {!walk&&<button aria-pressed={cut} onClick={()=>setCut(!cut)}>Cutaway</button>}
+ <select aria-label="Lighting" value={light} onChange={e=>setLight(e.target.value as Lighting)}>{Object.keys(presets).map(t=><option key={t}>{t}</option>)}</select>
+ </div>{walk&&<>
+ <div className="hint">WASD to move · Drag to look</div>
+ <div className="directions">{Object.entries(directions).map(([key,label])=><button key={key} title={label} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.current.add(key);invalidate.current()}} onLostPointerCapture={()=>keys.current.delete(key)}>{key.toUpperCase()}</button>)}</div>
+ </>}</>
 }

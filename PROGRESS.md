@@ -24,3 +24,8 @@
 ## 2026-12-27T07:51:21Z
 
 - The first Actions runner used Ubuntu 26.04, unsupported by Playwright 1.56. Pinned Ubuntu 24.04 and updated checkout and setup-node to their Node 24 versions.
+
+## 2026-12-27T07:53:27Z
+
+- Detected a reload race in autosave and added a synchronous recovery journal until IndexedDB confirms each write. The rapid reload test passed four consecutive runs, followed by a full six-test pass.
+- Trimmed cutaway windows to the lowered wall, retained far walls, added touch movement controls, preserved the camera across lighting changes, and stopped rendering WebGL frames while idle.

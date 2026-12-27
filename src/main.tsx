@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useState} from 'react'
+import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
 import {type Item,type Project,create,categories,roofs,resolve,opening,attach,round,materials,uid} from './model'
@@ -16,10 +16,11 @@ function Field({label,value,change,min=-100,max=100}:{label:string;value:number;
  return <label>{label}<input key={value} type="number" step="any" min={min} max={max} defaultValue={round(value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{const n=e.target.valueAsNumber;if(n>=min&&n<=max)change(n);else e.target.value=String(value)}}/></label>
 }
 function App(){
- const [id,setId]=useState(()=>localStorage.getItem('dreamhouse-active')??uid())
+ const [id,setId]=useState(()=>{try{return localStorage.getItem('dreamhouse-active')??uid()}catch{return uid()}})
  const [project,set]=useState<Project>(()=>{
  try{return parse(localStorage.getItem('current')||'null')}catch{return template('Scandinavian home')}
  })
+ const [warning,warn]=useState('')
  const [ready,setReady]=useState(false)
  const [before,setBefore]=useState<Frame>()
  const [documentKey,remount]=useState(0)
@@ -51,15 +52,21 @@ function App(){
  const saved=await read(id)
  if(saved)set(saved.project)
  }
- }catch(e){notify(e instanceof Error?e.message:'Could not open project')}
+ }catch(e){
+ setId(uid())
+ warn('Could not open this design. Your previous project is preserved in Projects.')
+ }
  finally{setReady(true)}
  }
  restore()
  },[])
- useEffect(()=>{
+ useLayoutEffect(()=>{
  if(!ready)return
+ let active=true
  try{localStorage.setItem('dreamhouse-active',id)}catch{notify('Could not remember the active design')}
- write(id,project).then(()=>notify('Saved locally')).catch(()=>notify('Local save failed'))
+ notify('Saving…')
+ write(id,project).then(()=>{if(active)notify('Saved locally')}).catch(()=>{if(active)warn('Local save failed. Back up your design as JSON.')})
+ return ()=>{active=false}
  },[project,id,ready])
  function open(id:string,next:Project){
  setId(id);set(next);history([]);redoList([]);level(0);select(undefined);setTool('Select');view(false);setBefore(undefined);remount(n=>n+1)
@@ -77,6 +84,7 @@ function App(){
  function duplicate(){if(item)put({...item,id:uid(),x:item.x+.5,y:item.y+.5})}
  useEffect(()=>{
  function key(e:KeyboardEvent){
+ if(library)return
  if((e.target as HTMLElement).matches('input,select,textarea'))return
  if(e.key==='Escape'){select(undefined);setTool('Select');toggle('')}
  if(e.key==='Delete'||e.key==='Backspace')remove()
@@ -117,6 +125,7 @@ function App(){
  })}</div>
  </aside>
  <section>
+ {warning&&<button role="alert" className="warning" onClick={()=>warn('')}>{warning} ×</button>}
  <div className="bar tools">{!three&&<>{Object.entries(tools).map(([name,Icon])=><button key={name} title={name} aria-pressed={tool===name} onClick={()=>{setTool(name);select(undefined)}}><Icon/><span>{name}</span></button>)}
  <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
  <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button>

@@ -3,11 +3,44 @@ import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
 import {catalog,materials,bounds,resolve,type Item,type Project} from './model'
 export type Saved={id:string;modified:number;project:Project}
 const prefix='dreamhouse:'
-export const write=(id:string,project:Project)=>set(prefix+id,{id,modified:Date.now(),project})
-export const read=(id:string)=>get<Saved>(prefix+id)
-export const erase=(id:string)=>del(prefix+id)
-export const projects=async()=>(await entries()).filter(([key])=>String(key).startsWith(prefix)).map(([,item])=>item as Saved).sort((a,b)=>b.modified-a.modified)
-
+const pending='dreamhouse-pending:'
+// A reload can cancel an IndexedDB transaction. Keep unacknowledged edits
+// synchronously until the corresponding transaction has finished.
+export async function write(id:string,project:Project){
+ const entry={id,modified:Date.now(),project}
+ const serialized=JSON.stringify(entry)
+ try{localStorage.setItem(pending+id,serialized)}catch{/* IndexedDB may still have space. */}
+ await set(prefix+id,entry)
+ try{
+ if(localStorage.getItem(pending+id)===serialized)localStorage.removeItem(pending+id)
+ }catch{/* Storage may be disabled. */}
+}
+function journal(id:string):Saved|undefined{
+ try{
+ const entry=JSON.parse(localStorage.getItem(pending+id)??'null')
+ if(entry?.id===id)return {id,modified:entry.modified,project:parse(JSON.stringify(entry.project))}
+ }catch{/* Ignore corrupted or inaccessible journal entries. */}
+}
+export async function read(id:string){
+ const unsaved=journal(id)
+ const stored=await get<Saved>(prefix+id)
+ return unsaved&&(!stored||stored.modified<=unsaved.modified)?unsaved:stored
+}
+export async function erase(id:string){
+ await del(prefix+id)
+ localStorage.removeItem(pending+id)
+}
+export async function projects(){
+ const list=new Map<string,Saved>()
+ for(const [key,entry] of await entries())if(String(key).startsWith(prefix))list.set(entry.id,entry)
+ try{
+ for(const key of Object.keys(localStorage))if(key.startsWith(pending)){
+ const entry=journal(key.slice(pending.length))
+ if(entry&&entry.modified>=(list.get(entry.id)?.modified??0))list.set(entry.id,entry)
+ }
+ }catch{/* Entries from IndexedDB are still available. */}
+ return [...list.values()].sort((a,b)=>b.modified-a.modified)
+}
 const maxFile=2_000_000
 const numeric=['x','y','w','d','h','angle','thickness','elevation','cost'] as const
 function record(value:unknown):asserts value is Record<string,unknown>{
