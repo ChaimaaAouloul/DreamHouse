@@ -53,6 +53,8 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  const [guides,guide]=useState<Partial<Point>>({})
  const [draft,preview]=useState<Item>()
  const [measure,ruler]=useState<[Point,Point]>()
+ const touches=useRef(new Map<number,Point>())
+ const gesture=useRef<{distance:number;zoom:number;anchor:Point}|null>(null)
  const drag=useRef<{start:Point;initial?:Item;mode:string;screen:Point;center:Point;id:number;vertex?:number}|null>(null)
  useLayoutEffect(()=>{
  const observer=new ResizeObserver(([e])=>setSize([e.contentRect.width,e.contentRect.height]))
@@ -62,8 +64,11 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  const scale=Math.max(.001,Math.min(size[0]/12,size[1]/9)*zoom)
  const width=size[0]/scale,depth=size[1]/scale
  const grid=(n:number)=>snap?Math.round(n*10)/10:round(n)
+ function planPoint(x:number,y:number){
+ return new DOMPoint(x,y).matrixTransform(svg.current!.getScreenCTM()!.inverse())
+ }
  function point(e:{clientX:number;clientY:number}){
- const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse())
+ const p=planPoint(e.clientX,e.clientY)
  return {x:grid(p.x),y:grid(p.y)}
  }
  function finishOutline(){
@@ -81,16 +86,44 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  window.addEventListener('keydown',keyboard)
  return ()=>window.removeEventListener('keydown',keyboard)
  },[tool,outline,items,height,save])
- function down(e:PointerEvent,id?:string,mode=tool,vertex?:number){
- if(drag.current)return
- e.stopPropagation()
- const start=point(e)
- if(mode==='Outline'&&e.button!==1){
+ function addCorner(start:Point){
  const first=outline[0],last=outline.at(-1)
  if(first&&outline.length>=3&&Math.hypot(start.x-first.x,start.y-first.y)*scale<14){finishOutline();return}
  if(outline.length<32&&(!last||Math.hypot(start.x-last.x,start.y-last.y)>=.05))setOutline([...outline,start])
- setInvalid(false);return
+ setInvalid(false)
  }
+ function midpoint(){
+ const [a,b]=touches.current.values()
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+ }
+ function clearDrag(){
+ drag.current=null;guide({});preview(undefined)
+ }
+ function touchStart(e:PointerEvent){
+ if(e.pointerType!=='touch')return
+ touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ svg.current!.setPointerCapture(e.pointerId)
+ if(touches.current.size===2){
+ const mid=midpoint()
+ gesture.current={distance:mid.distance,zoom,anchor:planPoint(mid.x,mid.y)}
+ clearDrag();ruler(undefined);setCursor(undefined)
+ }
+ }
+ function touchEnd(e:PointerEvent){
+ touches.current.delete(e.pointerId)
+ if(!gesture.current)return false
+ if(touches.current.size===0)gesture.current=null
+ else if(touches.current.size>=2){
+ const mid=midpoint()
+ gesture.current={distance:mid.distance,zoom,anchor:planPoint(mid.x,mid.y)}
+ }
+ return true
+ }
+ function down(e:PointerEvent,id?:string,mode=tool,vertex?:number){
+ if(drag.current||gesture.current)return
+ e.stopPropagation()
+ const start=point(e)
+ if(mode==='Outline'&&e.button!==1&&e.pointerType!=='touch'){addCorner(start);return}
  if(e.button===1)mode='Pan'
  const initial=items.find(i=>i.id===id)
  svg.current!.setPointerCapture(e.pointerId)
@@ -99,6 +132,20 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  drag.current={start,initial,mode,center,screen:{x:e.clientX,y:e.clientY},id:e.pointerId,vertex}
  }
  function move(e:PointerEvent){
+ if(touches.current.has(e.pointerId))touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ if(gesture.current){
+ if(touches.current.size>=2){
+ const {anchor,distance,zoom:initial}=gesture.current
+ const mid=midpoint()
+ const next=Math.min(8,Math.max(.15,initial*mid.distance/distance))
+ const rect=svg.current!.getBoundingClientRect()
+ const ratio=Math.max(.001,Math.min(size[0]/12,size[1]/9)*next)
+ setZoom(next)
+ pan({x:anchor.x-(mid.x-rect.left-rect.width/2)/ratio,y:anchor.y-(mid.y-rect.top-rect.height/2)/ratio})
+ }
+ return
+ }
+
  const state=drag.current
  if(!state&&tool==='Outline')setCursor(point(e))
  if(!state||state.id!==e.pointerId)return
@@ -125,10 +172,15 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  }
  }
  function up(e:PointerEvent){
+ if(touchEnd(e))return
  const state=drag.current
  if(!state||state.id!==e.pointerId)return
  drag.current=null
  guide({})
+ if(state.mode==='Outline'){
+ if(Math.hypot(e.clientX-state.screen.x,e.clientY-state.screen.y)<12)addCorner(state.start)
+ return
+ }
  if(draft&&draft!==state.initial&&draft.w>=.1&&draft.d>=.05){
  save(state.initial?items.map(i=>i.id===draft.id?draft:i):[...items,draft])
  select(draft.id);setTool('Select')
@@ -143,7 +195,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  e.preventDefault()
  const kind=droppedKind(e.dataTransfer)
  if(kind)place(kind,point(e))
- }} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={()=>{drag.current=null;guide({});preview(undefined)}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
+ }} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDownCapture={touchStart} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={e=>{if(!touchEnd(e)&&drag.current?.id===e.pointerId)clearDrag()}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
  <defs>
  <pattern id="grid" width=".5" height=".5" patternUnits="userSpaceOnUse"><circle cx=".25" cy=".25" r=".014" fill="#98aaa4"/></pattern>
  <pattern id="Wood" width="1.3" height=".22" patternUnits="userSpaceOnUse"><path d="M0 0H1.3M0 0V.22" stroke="#72533838" strokeWidth=".012"/></pattern>

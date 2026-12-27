@@ -50,7 +50,7 @@ New designs also include a luxury mansion, small apartment, tiny house, Scandina
 | Clear selection | Escape |
 | Walk | WASD, arrow keys or on-screen controls. Drag to look around |
 
-The plan supports rectangular and polygonal rooms, angled wall segments, and multiple floors. Ceiling heights control the distance between levels. The floor selector switches levels. With the selection cleared, use Properties to copy, reorder or remove floors. Drag catalog cards onto the plan or 3D floor to place items directly. In Orbit mode, select furniture and drag it to move it. Press Escape during a drag to cancel, or drag the background to orbit. Use the mobile footer buttons for the catalog and inspector.
+The plan supports rectangular and polygonal rooms, angled wall segments, and multiple floors. Ceiling heights control the distance between levels. The floor selector switches levels. With the selection cleared, use Properties to copy, reorder or remove floors. Drag catalog cards onto the plan or 3D floor to place items directly. In Orbit mode, select furniture and drag it to move it. Press Escape during a drag to cancel, or drag the background to orbit. Use the mobile footer buttons for the catalog and inspector. Pinch and pan with two fingers on the 2D plan.
 
 Clear the selection and open **Properties → 3D surroundings** to choose a terrain and change the sun direction. These settings travel with backups and shared designs.
 

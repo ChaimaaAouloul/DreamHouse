@@ -94,3 +94,8 @@
 
 - All 34 exterior-release checks passed locally and GitHub Actions verified 8abaa35. Pages configuration was disabled, so deployment was skipped.
 - Merged collinear wall overlaps in the 3D scene. Kept independent room edges in the editor and synchronized shared window sill heights with cutaway geometry. Both focused geometry tests passed, including a partial 37-degree overlap.
+
+## 2026-12-27T12:14:58Z
+
+- All 36 checks passed locally and on GitHub Actions for a5f6073. Pages remains disabled.
+- Added two-finger plan pan and zoom. The second touch cancels pending drawing or movement, including outline taps. Chromium touch events exercised pinch, pan and subsequent drawing. Drawing, opening placement and persistence also passed on Chromium, Firefox and WebKit.

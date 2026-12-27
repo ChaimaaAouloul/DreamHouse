@@ -322,3 +322,28 @@ test('change 3D surroundings, undo and reload',async({page})=>{
  await page.reload()
  await expect(terrain).toHaveValue('Snow')
 })
+
+test('pinch and pan the plan without drawing a room, then draw at the new zoom',async({browser})=>{
+ const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:780}})
+ try{
+ const page=await context.newPage()
+ await start(page,'Empty project')
+ await page.getByTitle('Room',{exact:true}).click()
+ const plan=page.locator('#plan')
+ const previous=(await plan.getAttribute('viewBox'))!.split(' ').map(Number)
+ const {x,y,width,height}=(await plan.boundingBox())!
+ const cx=x+width/2,cy=y+height/2
+ const cdp=await context.newCDPSession(page)
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx-40,y:cy,id:0},{x:cx+40,y:cy,id:1}]})
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx-70,y:cy+30,id:0},{x:cx+90,y:cy+30,id:1}]})
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ await expect.poll(async()=>Number((await plan.getAttribute("viewBox"))!.split(" ")[2])).toBeCloseTo(previous[2]/2,1)
+ const next=(await plan.getAttribute('viewBox'))!.split(' ').map(Number)
+ expect(next[1]+next[3]/2).toBeLessThan(previous[1]+previous[3]/2)
+ await expect(plan.locator('[data-name="Room"]')).toHaveCount(0)
+ await drag(page,.3,.4,88,75)
+ await expect(plan.locator('[data-name="Room"]')).toHaveCount(1)
+ }finally{
+ await context.close()
+ }
+})
