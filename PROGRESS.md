@@ -29,3 +29,9 @@
 
 - Detected a reload race in autosave and added a synchronous recovery journal until IndexedDB confirms each write. The rapid reload test passed four consecutive runs, followed by a full six-test pass.
 - Trimmed cutaway windows to the lowered wall, retained far walls, added touch movement controls, preserved the camera across lighting changes, and stopped rendering WebGL frames while idle.
+
+## 2026-12-27T07:55:21Z
+
+- Actions verification passed. The deployment job returned Not Found during configure-pages. Added an explicit publishing-source check to report the disabled site while keeping build and test jobs active.
+- Captured 2D and 3D editor screenshots, four gallery views and a 44-frame orbit animation. Adjusted tree placement in the riad after reviewing its render.
+- Added launch instructions, roadmap, MIT license, quick start and design limitations.

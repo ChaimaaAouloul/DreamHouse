@@ -1,3 +1,89 @@
-# DreamHouse
+<div align="center">
+  <img src="public/logo.svg" width="70" alt="DreamHouse logo">
+  <h1>DreamHouse</h1>
+  <p><strong>Imagine it. Build it. Live in it.</strong></p>
 
-Welcome to DreamHouse! This project is just getting started.
+  [Quick start](#quick-start) · [House gallery](#house-gallery) · [Deployment](LAUNCH.md) · [Roadmap](ROADMAP.md)
+</div>
+
+Draw a floor plan in meters, furnish each room, then walk through the same design in your browser. DreamHouse runs locally with React, TypeScript, SVG and Three.js. Your projects stay in browser storage unless you export or share them.
+
+**Live demo pending GitHub Pages activation.** The intended URL is https://chaimaaaouloul.github.io/DreamHouse/. [Deployment status](LAUNCH.md)
+
+![Scandinavian home in the DreamHouse 3D editor](docs/studio.webp)
+
+## Make your first room
+
+1. Choose **New → Empty project**. Drag with **Room** to lay out the first rectangle. Use **Wall** for partitions.
+2. Open **Build** in the catalog. Add a door or window and drag it along a wall. Change width, height and finishes in **Properties**.
+3. Choose furniture, move it with the pointer, and drag the circular handles to resize or rotate. The footer tracks room area and estimated furnishing cost.
+4. Switch to **3D**. Orbit with a drag, zoom with the wheel or pinch, and turn off **Cutaway** to see the roof. Choose **Walk** to explore at eye level.
+5. Mark a **Before** frame with the camera button. Edit the room, then use **Export & Share** for a side-by-side PNG.
+
+![2D floor plan with editable room areas and furniture](docs/plan.webp)
+
+## House gallery
+
+| Modern villa | Moroccan riad |
+| --- | --- |
+| ![Two-room villa, terrace and outdoor pool](docs/modern.webp) | ![Riad with a central pool and two salons](docs/riad.webp) |
+| **Japanese house** | **Cozy cabin at sunset** |
+| ![Japanese house with tatami and terrace](docs/japanese.webp) | ![Sunset inside a timber cabin](docs/cabin.webp) |
+
+New designs also include a luxury mansion, small apartment, tiny house, Scandinavian home, student apartment, Mediterranean villa and futuristic house. Try a design challenge in the tiny house, mansion or dream bedroom.
+
+<p align="center"><img src="docs/orbit.gif" alt="Orbiting the Scandinavian home in cutaway mode" width="440"></p>
+
+## Controls
+
+| Action | Control |
+| --- | --- |
+| Select or move | Click or drag an object in 2D |
+| Pan or zoom | Drag empty space or use the zoom toolbar |
+| Measure | Drag with Measure active |
+| Rotate 90° | R |
+| Duplicate | Ctrl or Cmd + D |
+| Delete | Delete or Backspace |
+| Undo or redo | Ctrl or Cmd + Z, then Shift + Z with the same modifier to redo |
+| Clear selection | Escape |
+| Walk | WASD, arrow keys or on-screen controls. Drag to look around |
+
+The plan supports rectangular rooms, angled wall segments, and multiple floors. Ceiling heights control the distance between levels. A floor selector switches the active editing level. In 3D, select objects to edit their properties. Use the mobile footer buttons for the catalog and inspector.
+
+## Saving and sharing
+
+- **Projects** opens the IndexedDB library. Duplicate designs before experimenting. Browser data can be cleared, so save JSON backups for long-term storage.
+- **Import project** restores JSON as a new project. Backups retain custom labels.
+- **Design links** encode a copy in the URL fragment and replace custom project, floor and object names. Anyone with a link can read the geometry and finishes. Changes to a shared copy stay independent.
+- **SVG** exports the active floor from 2D. **PNG** captures the current design in landscape, square or portrait format. Images can include room labels. Review them before posting.
+
+## Quick start
+
+Use Node.js 24 and npm.
+
+```sh
+git clone https://github.com/ChaimaaAouloul/DreamHouse.git
+cd DreamHouse
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. A browser with WebGL 2 supports both views. Run the production checks with the following commands.
+
+```sh
+npm run build
+npx playwright install chromium
+npm test
+```
+
+On a clean Linux runner, install browser dependencies with `npx playwright install --with-deps chromium`. Playwright starts the production preview automatically. The static output lives in `dist/`.
+
+## Scope and roadmap
+
+DreamHouse supports conceptual design. Room area sums the rectangular footprints, including any overlap. Furniture costs are illustrative USD estimates. Use a qualified professional for architectural, structural, code and construction decisions.
+
+Upcoming work includes irregular room outlines, improved shared walls and expanded mobile controls. [Roadmap](ROADMAP.md) · [Progress](PROGRESS.md)
+
+## License
+
+[MIT](LICENSE). Furniture geometry, procedural textures and the house logo are original to this project. Third-party packages retain their own licenses.

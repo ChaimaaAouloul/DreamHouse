@@ -28,9 +28,36 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+  pages-status:
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: read
+    outputs:
+      enabled: ${{ steps.site.outputs.enabled }}
+    steps:
+      - id: site
+        name: Check Pages publishing source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl -sS -o "$RUNNER_TEMP/site.json" -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          case "$status" in
+            200) source=$(jq -r .build_type "$RUNNER_TEMP/site.json") ;;
+            404) source=disabled ;;
+            *) echo "::error::GitHub Pages API returned $status"; exit 1 ;;
+          esac
+          if [[ "$source" == workflow ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Deployment skipped. Select GitHub Actions under Settings → Pages → Source."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
   deploy:
     runs-on: ubuntu-24.04
-    needs: verify
+    needs: [verify, pages-status]
+    if: needs.pages-status.outputs.enabled == 'true'
     permissions:
       pages: write
       id-token: write

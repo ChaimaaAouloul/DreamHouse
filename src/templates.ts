@@ -76,7 +76,7 @@ export function template(name:string):Project{
  for(const s of [-1,1]){
  room('Salon',s*4,0,3,8,{material:'Tile',color:'#d6a77f'})
  add('Sofa',s*4.7,0,{angle:s*90,color:'#28736e'})
- add('Tree',s*1.7,2.5)
+ add('Tree',s*1.65,2.8,{w:1.25,d:1.25,h:2.25})
  add('Lantern',s*1.55,-2.1)
  }
  room('Tea room',0,-3,5,2)
