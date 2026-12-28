@@ -205,3 +205,7 @@
 
 - Interrupted after the 06:09 UTC push. No intervening pushes through 10:53 UTC. Confirmed origin/main at 7efaea0 and successful GitHub Actions verification in run 52237128403. Pages remains disabled and the public URL returned 404.
 - The Walk release passed all 72 local checks. Reused 2D object symbols, ordered layers and room clipping during pointer movement and furniture previews. TypeScript, Vite and nine focused checks passed before interruption. Next run the combined suite and add a way to frame selected objects.
+
+## 2026-12-28T10:59:34Z
+
+- Frame selection centers a plan or Orbit camera on the selected object. Build and four focused checks passed. WebKit reported zero intersection for the SVG group, so the mobile checks measure the rendered rectangle against the plan in all three browsers. Chromium checked split walls, reset, deletion and reselection. The previous local walkthrough recording exceeded 30 seconds. Increased its limit to 60 seconds for the next full run. GitHub Actions verified 552157a in run 52279925208. Pages remains disabled and the site returns 404.

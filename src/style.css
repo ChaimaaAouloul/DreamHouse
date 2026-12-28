@@ -120,3 +120,5 @@ article{max-height:85dvh;overflow:auto;background:var(--paper);padding:24px;widt
 .floor-items .list{text-align:left}
 .floor-items .list i{flex:none}
 .floor-pages{justify-content:space-between}
+.floor-items small{display:block;font-size:12px}
+@media(max-width:400px){.zoom{max-width:calc(100% - 12px)}.zoom button{padding:6px}}

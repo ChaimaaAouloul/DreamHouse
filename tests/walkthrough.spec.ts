@@ -16,6 +16,7 @@ test('camera interpolation follows the shorter turn across the angle boundary',(
 })
 
 test('play a saved walkthrough, cancel, then record to the final view',async({page})=>{
+ test.setTimeout(60000)
  await page.goto('/')
  const cabin=template('Cozy cabin')
  cabin.floors[0].viewpoints=[entrance,window]

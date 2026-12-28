@@ -3,7 +3,7 @@ import {wallRuns} from './walls'
 import {floorCuts,type SlabCut,usableArea,wallParts} from './stairwells'
 import {memo,useMemo,useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind,nearestEndpoint,planEndpoints,snapPoint} from './placement'
-import {Minus,Plus,Scan,MoveHorizontal} from 'lucide-react'
+import {Minus,Plus,Scan,MoveHorizontal,Focus} from 'lucide-react'
 import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,edges,world,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
@@ -242,6 +242,12 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  const roomGeometry=draft?.kind==='Room'?list:items
  const cuts=useMemo(()=>floorCuts(roomGeometry,below),[roomGeometry,below])
  const ordered=useMemo(()=>list.slice().sort((a,b)=>layer(a)-layer(b)),[list])
+ const selection=items.find(i=>i.id===selected)
+ function frameSelection(item:Item){
+ const target=bounds([item])
+ pan(target)
+ setZoom(Math.min(8,10/(target.w+1),6/(target.d+1)))
+ }
  const changeZoom=(factor:number)=>setZoom(z=>Math.min(8,Math.max(.15,z*factor)))
  return <>
  <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onDragOver={e=>{if(e.dataTransfer.types.includes(catalogType))e.preventDefault()}} onDrop={e=>{
@@ -293,6 +299,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  <button disabled={!outline.length} onClick={()=>{setOutline(p=>p.slice(0,-1));setInvalid(false)}}>Remove last</button>
  </div>}
  <div className="zoom bar">
+ {selection&&<button title="Frame selection" onClick={()=>frameSelection(selection)}><Focus/></button>}
  <button title="Wall lengths" aria-pressed={lengths} onClick={toggleLengths}><MoveHorizontal/></button>
  <button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{const box=bounds(items);pan(box);setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))}}><Scan/></button></div></>
 }

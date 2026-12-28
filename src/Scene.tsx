@@ -10,7 +10,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
-import {Footprints,Orbit,Scan,BrickWall} from 'lucide-react'
+import {Footprints,Orbit,Scan,BrickWall,Focus} from 'lucide-react'
 
 export function model(i:Item,cut?:SlabCut){
  const group=new T.Group()
@@ -318,6 +318,8 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  const invalidate=useRef(()=>{})
  const changeLight=useRef<(l:Lighting)=>void>(()=>{})
  const resetCamera=useRef(()=>{})
+ const [selectionBounds,setSelectionBounds]=useState<T.Box3>()
+ const frameSelection=useRef<(box:T.Box3)=>void>(()=>{})
  const getView=useRef<()=>Omit<Viewpoint,'id'|'name'>>(undefined)
  const applyView=useRef<(view:Viewpoint)=>void>(undefined)
  const pending=useRef<Viewpoint>(undefined)
@@ -394,6 +396,16 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  }
  invalidate.current=()=>{if(!request)request=requestAnimationFrame(draw)}
  controls.addEventListener('change',invalidate.current)
+ frameSelection.current=box=>{
+ const sphere=box.getBoundingSphere(new T.Sphere())
+ const direction=camera.position.clone().sub(controls.target).normalize()
+ const halfAngle=Math.atan(Math.tan(rad(camera.fov/2))*Math.min(1,camera.aspect))
+ const distance=Math.max(.5,sphere.radius*1.15/Math.sin(halfAngle))
+ controls.target.copy(sphere.center)
+ camera.position.copy(sphere.center).addScaledVector(direction,distance)
+ controls.update()
+ invalidate.current()
+ }
  resetCamera.current=()=>{
  const items=current.current.floors[floor].items
  const box=bounds(items)
@@ -564,12 +576,14 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  // A freestanding wall can contain several solids around an opening.
  const combined=new T.Box3()
  for(const obj of objects)combined.expandByObject(obj)
+ if(!combined.isEmpty())setSelectionBounds(combined)
  const helper=objects.length===1?new T.BoxHelper(objects[0],0x008d6d):new T.Box3Helper(combined,0x008d6d)
  if(helper instanceof T.BoxHelper)highlight.current=helper
  group.add(helper)
  invalidate.current()
  return ()=>{
  highlight.current=undefined
+ setSelectionBounds(undefined)
  group.remove(helper)
  helper.dispose()
  invalidate.current()
@@ -583,7 +597,9 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  }}/> }
  {!error&&<Tour key={floor+':'+walk+':'+base} canvas={()=>mount.current?.querySelector('canvas')??null} redraw={()=>invalidate.current()}/>}
  <div className="zoom bar">
- <button title="Reset camera" onClick={()=>{stopPlayback();resetCamera.current()}}><Scan/></button>
+ {selectionBounds&&!walk&&!error&&
+ <button title="Frame selection" onClick={()=>{frameSelection.current(selectionBounds);changeLight.current(light)}}><Focus/></button>}
+ <button title="Reset camera" onClick={()=>{stopPlayback();resetCamera.current();changeLight.current(light)}}><Scan/></button>
  <button onClick={()=>setWalk(!walk)}>{walk?<Orbit/>:<Footprints/>}{walk?'Orbit':'Walk'}</button>
  {walk&&<button title="Avoid walls" aria-pressed={avoidWalls} onClick={()=>setAvoidWalls(!avoidWalls)}><BrickWall/></button>}
  {!walk&&<button aria-pressed={cut} onClick={()=>setCut(!cut)}>Cutaway</button>}
