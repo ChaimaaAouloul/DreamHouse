@@ -1,14 +1,38 @@
 import {ArrowDown,ArrowUp,Copy,Trash2} from 'lucide-react'
-import {uid,type Floor,type Project} from './model'
+import {roofs,uid,type Floor,type Item,type Project} from './model'
 
-export function copyFloor(floor:Floor):Floor{
- const ids=new Map(floor.items.map(i=>[i.id,uid()]))
- const items=floor.items.map(i=>{
+function copyItems(items:Item[]):Item[]{
+ const ids=new Map(items.map(i=>[i.id,uid()]))
+ return items.map(i=>{
  const host=i.anchor&&ids.get(i.anchor.id)
  const anchor=i.anchor&&host?{...i.anchor,id:host}:undefined
  return {...i,id:ids.get(i.id)!,anchor}
  })
- return {...floor,name:floor.name.slice(0,112)+' copy',items}
+}
+export function copyFloor(floor:Floor):Floor{
+ return {...floor,name:floor.name.slice(0,112)+' copy',items:copyItems(floor.items)}
+}
+
+export function withCeiling(item:Item,previous:number,height:number){
+ if(['Room','Wall','Stairs'].includes(item.kind))return {...item,h:height}
+ if(roofs.includes(item.kind))return {...item,elevation:Math.max(0,item.elevation+height-previous)}
+ return item
+}
+
+export function moveToFloor(floors:Floor[],from:number,to:number,item:Item){
+ const source=floors[from]
+ const destination=floors[to]
+ const moves=(candidate:Item)=>candidate.id===item.id||candidate.anchor?.id===item.id
+ // Imported designs only guarantee unique IDs within a single floor.
+ const group=[item,...source.items.filter(i=>i.anchor?.id===item.id)]
+ const moved=copyItems(group)
+ if(item.h===source.height||roofs.includes(item.kind)){
+   moved[0]=withCeiling(moved[0],source.height,destination.height)
+ }
+ const next=floors.slice()
+ next[from]={...source,items:source.items.filter(i=>!moves(i))}
+ next[to]={...destination,items:[...destination.items,...moved]}
+ return {floors:next,selected:moved[0].id}
 }
 type Props={project:Project;index:number;change:(floors:Floor[],index:number)=>void}
 export function FloorActions({project,index,change}:Props){

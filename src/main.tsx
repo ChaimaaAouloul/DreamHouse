@@ -8,7 +8,7 @@ import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
 import {Challenge} from './Challenge'
-import {FloorActions} from './Floors'
+import {FloorActions,moveToFloor,withCeiling} from './Floors'
 import {FloorItems} from './FloorItems'
 import {catalogType,kinds,snapPoint} from './placement'
 import {Plan,Symbol2D} from './Plan'
@@ -234,6 +234,16 @@ function App(){
  <button title="Duplicate" onClick={duplicate}><Copy/></button>
  {!opening(item)&&<button title="Rotate" onClick={()=>update({angle:(item.angle+90)%360})}><RotateCw/></button>}
  <button title="Delete" onClick={remove}><Trash2/></button></div>
+ {project.floors.length>1&&!opening(item)&&<label>Move to floor
+ <select value={floor} onChange={e=>{
+   const destination=Number(e.target.value)
+   const moved=moveToFloor(project.floors,floor,destination,item)
+   commit({...project,floors:moved.floors})
+   level(destination)
+   select(moved.selected)
+ }}>
+ {project.floors.map((g,n)=><option key={n} value={n} disabled={n===floor}>{n+1} · {g.name}</option>)}
+ </select></label>}
  <h3>Dimensions · m</h3>
  <div className="fields">
  {(['w','d','h','thickness','angle','x','y','elevation'] as const).filter(k=>{
@@ -257,7 +267,7 @@ function App(){
  <dt>Estimated cost</dt><dd>{money(estimate(items))}</dd>
  </dl>
  <label>Floor name<input maxLength={120} value={f.name} onChange={e=>edit({name:e.target.value})}/></label>
- <Field label="Ceiling height · m" value={f.height} min={1} max={10} change={height=>edit({height,items:items.map(i=>['Room','Wall','Stairs'].includes(i.kind)?{...i,h:height}:roofs.includes(i.kind)?{...i,elevation:Math.max(0,i.elevation+height-f.height)}:i)})}/>
+ <Field label="Ceiling height · m" value={f.height} min={1} max={10} change={height=>edit({height,items:items.map(i=>withCeiling(i,f.height,height))})}/>
  <FloorActions project={project} index={floor} change={(floors,index)=>{
  if(floors.reduce((sum,floor)=>sum+floor.items.length,0)>2000){warn('This copy would exceed the 2,000-item limit.');return}
  commit({...project,floors});level(index);select(undefined);remount(n=>n+1)

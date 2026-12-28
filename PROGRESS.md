@@ -227,3 +227,7 @@
 ## 2026-12-28T15:57:58Z
 
 - If clipboard access fails, the share dialog now selects a manually copyable design link. Four focused checks passed including mobile Chromium, Firefox and WebKit, and opening the link stripped custom names and the source query.
+
+## 2026-12-28T15:58:42Z
+
+- All 85 checks passed locally for 72eb22e. GitHub Actions verified the build in run 52330683865 and skipped Pages deployment. Added Move to floor in Properties, remapping IDs for imported designs and keeping openings attached to the transferred wall or room. The build and seven focused checks passed including undo/redo and reload in Chromium, Firefox and WebKit. Next run the combined suite.
