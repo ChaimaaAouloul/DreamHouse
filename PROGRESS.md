@@ -244,3 +244,7 @@
 
 - Resumed after a gap in pushes from 16:04 UTC to 20:53 UTC. Confirmed origin/main at 4611626. Its local suite reported 96 passes and Actions run 52332645854 succeeded. Pages remains disabled and the public URL returns 404.
 - Added active-floor isolation in Orbit. The production build and six focused checks passed across Chromium, Firefox and WebKit. Exact screenshot equality proved unreliable, so the tests verify rendered draw counts on toggling isolation and raycast the isolated floor to confirm its stair cut and elevation. Next run the full suite and check narrow-screen controls.
+
+## 2026-12-28T20:56:24Z
+
+- Reproduced the floor selector covering Frame selection and Reset camera at 951 px and covering Frame selection at 1031 px. Moved the floor toolbar above the 3D scene controls on narrow desktops and prevented Add floor clipping on mobile Firefox. Build and three browser checks passed at widths of 320, 360, 951 and 1031 px. Next check duplication of rooms with hosted openings.

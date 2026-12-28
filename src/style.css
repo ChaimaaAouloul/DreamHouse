@@ -129,3 +129,13 @@ article{max-height:85dvh;overflow:auto;background:var(--paper);padding:24px;widt
 .floor-pages{justify-content:space-between}
 .floor-items small{display:block;font-size:12px}
 @media(max-width:400px){.zoom{max-width:calc(100% - 12px)}.zoom button{padding:6px}}
+@media(min-width:951px) and (max-width:1150px){
+  .scene~.floors{top:78px;bottom:auto}
+  .scene~.hint{top:134px}
+}
+@media(max-width:400px){
+  .scene~.floors{max-width:calc(100% - 150px)}
+  .scene~.floors button{flex:none}
+  .scene~.zoom button{padding-inline:4px;flex:none}
+  .scene~.zoom select{padding-inline:3px}
+}
