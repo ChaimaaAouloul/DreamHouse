@@ -218,3 +218,8 @@
 
 - All 79 local framing checks passed. GitHub run 52281082842 passed 80/81. The stair test could reload while the default home still showed the same 45 m² as the imported house. It now checks the project name first and passed three consecutive runs.
 - Added camera ordering controls and Walk and Orbit icons. Build and three focused checks passed, including the final recorded position after reordering, mobile undo/redo and reload. Next verify all 82 tests together.
+
+## 2026-12-28T15:53:45Z
+
+- Resumed after an interruption. No pushes between 11:05 UTC and 15:53 UTC. Confirmed origin/main at 62dab45. Run 52281826441 passed verification and skipped deployment. Pages remains disabled and the site returns 404.
+- Added pointer-centered wheel zoom, tested in Chromium, Firefox and WebKit. Camera bookmark changes reuse 3D buffers until geometry changes. Four focused 3D checks passed. Renaming a test during the previous local run prevented one worker from finding it, with 81 others passing. The new production build passed and the combined suite is running.

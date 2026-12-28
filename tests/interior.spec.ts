@@ -25,6 +25,7 @@ test('start Walk and place the room label inside a rotated U-shaped room',async(
   await page.locator('input[type=file]').setInputFiles({
     name:'loft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))
   })
+  await expect(page.getByLabel('Project name')).toHaveValue(project.name)
   const label=page.locator('#plan [data-name="Room"] text')
   const x=Number(await label.getAttribute('x'))-room.w/2
   const y=Number(await label.getAttribute('y'))-room.d/2

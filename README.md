@@ -40,7 +40,7 @@ New designs also include a luxury mansion, small apartment, tiny house, Scandina
 | Action | Control |
 | --- | --- |
 | Select or move | Click or drag an object in 2D |
-| Pan or zoom | Drag empty space or use the zoom toolbar |
+| Pan or zoom | Drag empty space, scroll to zoom around the pointer, or use the zoom toolbar |
 | Measure | Drag with Measure active |
 | Nudge | Arrow keys in plan view. Shift + arrows moves 1 cm. Doors and windows slide along their host. |
 | Snap endpoints | With the grid on, draw rooms, outlines, walls or measurements near a room corner or wall end. A green ring marks the exact endpoint. Hold Alt to use the grid alone. |

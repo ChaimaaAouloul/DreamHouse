@@ -344,6 +344,27 @@ test('change 3D surroundings, undo and reload',async({page})=>{
  await expect(terrain).toHaveValue('Snow')
 })
 
+test('wheel zoom keeps the plan point under the pointer',async({page})=>{
+ await start(page,'Scandinavian home')
+ const plan=page.locator('#plan')
+ const box=(await plan.boundingBox())!
+ const screen={x:box.x+box.width*.72,y:box.y+box.height*.4}
+ const plot=()=>plan.evaluate((svg,{x,y})=>{
+   const local=new DOMPoint(x,y).matrixTransform((svg as SVGSVGElement).getScreenCTM()!.inverse())
+   return {x:local.x,y:local.y}
+ },screen)
+ const original=await plot()
+ await page.mouse.move(screen.x,screen.y)
+ for(const delta of [-100,100]){
+   const previous=await plan.getAttribute('viewBox')
+   await page.mouse.wheel(0,delta)
+   await expect.poll(()=>plan.getAttribute('viewBox')).not.toBe(previous)
+   const current=await plot()
+   expect(current.x).toBeCloseTo(original.x,2)
+   expect(current.y).toBeCloseTo(original.y,2)
+ }
+})
+
 test('pinch and pan the plan without drawing a room, then draw at the new zoom',async({browser})=>{
  const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:390,height:780}})
  try{
@@ -369,7 +390,8 @@ test('pinch and pan the plan without drawing a room, then draw at the new zoom',
  }
 })
 
-test('orbit selection reuses the rendered building textures',async({page})=>{
+test('orbit selection and camera bookmarks reuse building geometry until an edit',async({page})=>{
+ test.setTimeout(60000)
  await start(page,'Scandinavian home')
  await button(page,'3D').click()
  const canvas=page.locator('.scene canvas')
@@ -387,6 +409,26 @@ test('orbit selection reuses the rendered building textures',async({page})=>{
  await expect(page.getByLabel('Name',{exact:true})).toHaveValue('Sofa')
  await expect.poll(async()=>Buffer.compare(before,await canvas.screenshot())).not.toEqual(0)
  expect(await page.evaluate(()=>Reflect.get(window,'newTextureContexts'))).toBe(0)
+ await page.evaluate(()=>{
+   const original=WebGL2RenderingContext.prototype.deleteBuffer
+   let deleted=0
+   Object.defineProperty(window,'deletedBuffers',{get:()=>deleted})
+   WebGL2RenderingContext.prototype.deleteBuffer=function(buffer){
+     deleted++
+     original.call(this,buffer)
+   }
+ })
+ const deleted=()=>page.evaluate(()=>Reflect.get(window,'deletedBuffers'))
+ await page.getByTitle('Camera views').click()
+ await page.getByTitle('Save camera view').click()
+ await expect(page.getByTitle('Delete camera view View 1')).toBeVisible()
+ await page.getByTitle('Camera views').click()
+ await canvas.screenshot()
+ expect(await deleted()).toBe(0)
+ const width=page.getByLabel('Width',{exact:true})
+ await width.fill('3.2')
+ await width.press('Enter')
+ await expect.poll(deleted).toBeGreaterThan(0)
 })
 
 test('recover the active design and list projects when IndexedDB is unavailable',async({page})=>{

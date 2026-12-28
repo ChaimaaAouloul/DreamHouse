@@ -310,7 +310,19 @@ function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
  return {objects:root,barriers}
 }
 
+// Camera bookmarks and floor names change independently of the rendered model.
+function useBuildingFloors(floors:Project['floors']){
+ const [geometry,setGeometry]=useState(floors)
+ const unchanged=geometry.length===floors.length&&floors.every((floor,index)=>
+   floor.items===geometry[index].items&&floor.height===geometry[index].height
+ )
+ if(unchanged)return geometry
+ setGeometry(floors)
+ return floors
+}
+
 export default function Scene({project,floor,select,saveViews,place,save,selected,snap}:Props){
+ const buildingFloors=useBuildingFloors(project.floors)
  const editing=useRef({save,selected,snap})
  editing.current={save,selected,snap}
  const mount=useRef<HTMLDivElement>(null)
@@ -586,12 +598,12 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  useEffect(()=>changeLight.current(light),[light,project.environment])
  useEffect(()=>{
  const group=building.current
- const {objects,barriers:blocks}=createBuilding(project.floors,floor,cut&&!walk)
+ const {objects,barriers:blocks}=createBuilding(buildingFloors,floor,cut&&!walk)
  barriers.current=blocks
  group.add(objects)
  invalidate.current()
  return ()=>{dispose(objects);group.remove(objects)}
- },[project.floors,floor,cut,walk])
+ },[buildingFloors,floor,cut,walk])
  useEffect(()=>{
  if(!selected)return
  const group=building.current
@@ -612,7 +624,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  helper.dispose()
  invalidate.current()
  }
- },[project.floors,floor,cut,walk,selected])
+ },[buildingFloors,floor,cut,walk,selected])
  return <><div className="scene" ref={mount}>{error&&<p>3D needs WebGL 2. Enable hardware acceleration or use the 2D plan.</p>}</div>
  {!error&&<Viewpoints views={project.floors[floor].viewpoints??[]} change={saveViews} capture={()=>getView.current?.()} open={view=>{
  stopPlayback()
