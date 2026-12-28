@@ -1,7 +1,7 @@
 import {validOutline,pathArea} from './outline'
 import {get,set,del,entries} from 'idb-keyval'
 import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
-import {catalog,isLight,terrainColors,type Environment,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
+import {catalog,isLight,lightColors,terrainColors,type Environment,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
 export type Saved={id:string;modified:number;project:Project}
 const prefix='dreamhouse:'
 const pending='dreamhouse-pending:'
@@ -105,6 +105,11 @@ export function parse(text:string):Project{
  if(kind!=='Room'||!Array.isArray(i.outline)||i.outline.length>32)throw new Error('Invalid room outline')
  item.outline=i.outline.map(p=>{record(p);return {x:number(p.x,-.50001,.50001),y:number(p.y,-.50001,.50001)}})
  if(!validOutline(profile(item))||pathArea(item.outline)<=0)throw new Error('Invalid room outline')
+ }
+ if(i.lightTone!==undefined){
+ const tone=label(i.lightTone)
+ if(!isLight(item)||!Object.hasOwn(lightColors,tone))throw new Error('Invalid light tone')
+ item.lightTone=tone as Item['lightTone']
  }
  if(i.brightness!==undefined){
  if(!isLight(item))throw new Error('Only lamps and lanterns have brightness')

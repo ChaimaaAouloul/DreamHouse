@@ -256,3 +256,5 @@
 ## 2026-12-28T21:04:33Z
 
 - All 102 checks passed locally on the isolation build. GitHub run 52384313812 passed 109 of 111 tests. Both failures involved 3D in Firefox. Without DISPLAY Firefox returned no WebGL2 context locally. Under xvfb-run the compact 3D test passed. Run the full Actions suite with a virtual display to verify this fix.
+
+- Added Warm, Neutral and Cool light tones independent of the lamp or lantern finish. Older projects continue to match the shade. Build and six lighting checks passed including color validation, rendering, brightness, undo, reload and restoring the default across browser engines.

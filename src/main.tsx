@@ -3,7 +3,7 @@ import {floorAreas} from './stairwells'
 import {lazy,Suspense,useMemo,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
-import {defaultEnvironment,isLight,terrainColors,type Environment,type Point,type Item,type Project,create,edges,bounds,categories,hostEdge,clamp,local,moveVertex,profile,world,roofs,resolve,opening,attach,round,materials,uid} from './model'
+import {defaultEnvironment,isLight,lightColors,terrainColors,type Environment,type Point,type Item,type Project,create,edges,bounds,categories,hostEdge,clamp,local,moveVertex,profile,world,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
@@ -265,7 +265,13 @@ function App(){
  <label>Material<select value={item.material} onChange={e=>update({material:e.target.value})}>{materials.map(m=><option key={m}>{m}</option>)}</select></label>
  <label>Color<input type="color" value={item.color} onChange={e=>update({color:e.target.value})}/></label>
  {item.kind==='Room'&&<label>Facade<input type="color" value={item.facade??'#faf8f2'} onChange={e=>update({facade:e.target.value})}/></label>}
- {isLight(item)&&<Field label="Brightness · % (0 = off)" min={0} max={200} value={item.brightness??100} change={brightness=>update({brightness})}/>}
+ {isLight(item)&&<>
+ <label>Light tone<select value={item.lightTone??''} onChange={e=>update({lightTone:(e.target.value||undefined) as Item['lightTone']})}>
+ <option value="">Match shade</option>
+ {Object.keys(lightColors).map(tone=><option key={tone}>{tone}</option>)}
+ </select></label>
+ <Field label="Brightness · % (0 = off)" min={0} max={200} value={item.brightness??100} change={brightness=>update({brightness})}/>
+ </>}
  {priced(item)&&<Field label="Estimated cost · USD" min={0} max={1000000} value={item.cost} change={cost=>update({cost:round(cost)})}/>}
  </div>:<>
  <dl className="floor-totals" aria-label="Current floor totals">

@@ -1,7 +1,9 @@
 import {pathArea,validOutline,contains} from './outline'
 export const materials=['Wood','Marble','Concrete','Glass','Stone','Metal','Fabric','Tile','Paint']
 export type Point={x:number,y:number}
+export const lightColors={Warm:'#ffbc78',Neutral:'#fff4e5',Cool:'#cce5ff'}
 export type Item=Point & {
+ lightTone?:keyof typeof lightColors
  id:string; kind:string; name:string; w:number; d:number; h:number; angle:number
  color:string; material:string; thickness:number; elevation:number; cost:number
  brightness?:number;outline?:Point[];facade?:string;anchor?:{id:string; side:number; fraction:number}

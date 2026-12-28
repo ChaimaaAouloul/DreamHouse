@@ -8,7 +8,7 @@ import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
+import {lightColors,terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan,BrickWall,Focus,Layers} from 'lucide-react'
 
@@ -238,10 +238,11 @@ export function model(i:Item,cut?:SlabCut){
  part(0,h*.4,0,.05,h*.8,.05,'#383833')
  const shade=part(0,h*.87,0,w,h*.26,d,color,'round')
  const intensity=(i.brightness??100)/100
- shade.material.emissive.set(color)
+ const emission=i.lightTone?lightColors[i.lightTone]:color
+ shade.material.emissive.set(emission)
  shade.material.emissiveIntensity=.5*intensity
  if(intensity>0){
- const light=new T.PointLight(color,3*intensity,4)
+ const light=new T.PointLight(emission,3*intensity,4)
  light.position.y=h*.84
  group.add(light)
  }
