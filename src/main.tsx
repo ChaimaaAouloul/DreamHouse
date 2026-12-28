@@ -1,6 +1,6 @@
 import {estimate,priced} from './estimate'
-import {totalArea} from './stairwells'
-import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
+import {floorAreas} from './stairwells'
+import {lazy,Suspense,useMemo,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
 import {defaultEnvironment,isLight,terrainColors,type Environment,type Point,type Item,type Project,create,edges,bounds,categories,hostEdge,clamp,local,moveVertex,profile,world,roofs,resolve,opening,attach,round,materials,uid} from './model'
@@ -72,7 +72,10 @@ function App(){
  const [library,show]=useState('')
  const [status,notify]=useState('Saved locally')
  const f=project.floors[floor]??project.floors[0]
- const items=resolve(f.items),item=items.find(i=>i.id===selected)
+ const areas=useMemo(()=>floorAreas(project.floors),[project.floors])
+ const currentArea=areas[floor]??areas[0]
+ const items=useMemo(()=>resolve(f.items),[f.items])
+ const item=items.find(i=>i.id===selected)
  const edge=item&&hostEdge(item,items)
  const offset=item&&edge?local(item,edge).x+edge.w/2-item.w/2:0
  function adjustOpening(distance:number){
@@ -186,7 +189,7 @@ function App(){
  function changeEnvironment(changes:Partial<Environment>){
  commit({...project,environment:{...environment,...changes}})
  }
- const area=totalArea(project)
+ const area=areas.reduce((sum,floor)=>sum+floor.area,0)
  return <main className={dark?'dark':''}>
  <header><strong><img src="./logo.svg"/>DreamHouse</strong>
  <button title="New design" onClick={()=>show('New design')}><Plus/><span>New</span></button>
@@ -238,6 +241,7 @@ function App(){
  return !opening(item)||['w','h'].includes(k)
  }).map(k=><Field key={k} label={({w:'Width',d:'Depth',h:'Height',angle:'Angle °',thickness:'Walls',x:'X',y:'Y',elevation:'Lift'})[k]} value={item[k]} min={k==='angle'?-360:['x','y'].includes(k)?-100:k==='elevation'?0:.01} max={k==='angle'?360:100} change={v=>update({[k]:v})}/>)}
  </div>
+ {item.kind==='Room'&&<p>{round(currentArea.rooms.get(item.id)!)} m² usable</p>}
  {item.kind==='Room'&&<CornerFields item={item} change={update}/>}
  {edge&&<Field label="Offset from wall start · m" value={offset} min={0} max={edge.w-item.w} change={adjustOpening}/>}
  <h3>Finish</h3>
@@ -247,6 +251,10 @@ function App(){
  {isLight(item)&&<Field label="Brightness · % (0 = off)" min={0} max={200} value={item.brightness??100} change={brightness=>update({brightness})}/>}
  {priced(item)&&<Field label="Estimated cost · USD" min={0} max={1000000} value={item.cost} change={cost=>update({cost:round(cost)})}/>}
  </div>:<>
+ <dl className="floor-totals" aria-label="Current floor totals">
+ <dt>Usable area</dt><dd>{round(currentArea.area)} m²</dd>
+ <dt>Estimated cost</dt><dd>{money(estimate(items))}</dd>
+ </dl>
  <label>Floor name<input maxLength={120} value={f.name} onChange={e=>edit({name:e.target.value})}/></label>
  <Field label="Ceiling height · m" value={f.height} min={1} max={10} change={height=>edit({height,items:items.map(i=>['Room','Wall','Stairs'].includes(i.kind)?{...i,h:height}:roofs.includes(i.kind)?{...i,elevation:Math.max(0,i.elevation+height-f.height)}:i)})}/>
  <FloorActions project={project} index={floor} change={(floors,index)=>{

@@ -17,7 +17,7 @@ Draw a floor plan in meters, furnish each room, then walk through the same desig
 1. Choose **New → Empty project**. Drag with **Room** to lay out the first rectangle. Use **Outline** to click the corners of an irregular room and drag the corner handles to adjust it. Open **Room corners** in Properties to enter corner coordinates for any room. Use **Wall** for partitions.
    For keyboard placement, choose **Build → Add room** or **Build → Add wall**. Set dimensions and position under **Properties**.
 2. Open **Build** in the catalog. Add a door or window and drag it along a wall. Change width, height and finishes in **Properties**.
-3. Choose furniture, move it with the pointer, and drag the circular handles to resize or rotate. The Kitchen catalog includes an island with a seating overhang, a bar stool, a dishwasher and a four-burner oven. The footer tracks room area and estimated furnishing cost.
+3. Choose furniture, move it with the pointer, and drag the circular handles to resize or rotate. The Kitchen catalog includes an island with a seating overhang, a bar stool, a dishwasher and a four-burner oven. The footer shows project totals. Open Properties with nothing selected to see usable area and estimated furnishing cost for the current floor. Select a room to see its usable area.
 4. Switch to **3D**. Orbit with a drag, zoom with the wheel or pinch, and turn off **Cutaway** to see the roof. Choose **Walk** to explore at eye level.
 5. Mark a **Before** frame with the camera button. Edit the room, then use **Export & Share** for a side-by-side PNG.
 

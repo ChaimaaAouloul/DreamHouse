@@ -86,15 +86,23 @@ export function usableArea(room:Item,holes:Point[][]){
   return roomArea(room)-holes.reduce((area,hole)=>area+Math.abs(pathArea(hole)),0)
 }
 
-export function totalArea(project:Project){
-  let total=0
-  project.floors.forEach((floor,index)=>{
-    const cuts=floorCuts(floor.items,project.floors[index-1])
+export function floorAreas(floors:Floor[]){
+  return floors.map((floor,index)=>{
+    const cuts=floorCuts(floor.items,floors[index-1])
+    const rooms=new Map<string,number>()
+    let area=0
     for(const item of floor.items){
-      if(item.kind==='Room')total+=usableArea(item,cuts.get(item.id)?.holes??[])
+      if(item.kind!=='Room')continue
+      const usable=usableArea(item,cuts.get(item.id)?.holes??[])
+      rooms.set(item.id,usable)
+      area+=usable
     }
+    return {rooms,area}
   })
-  return total
+}
+
+export function totalArea(project:Project){
+  return floorAreas(project.floors).reduce((sum,floor)=>sum+floor.area,0)
 }
 
 // Clip the wall centerline against the stair rectangle in stair-local axes.

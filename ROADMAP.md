@@ -11,10 +11,7 @@
 - Start from eleven templates or an empty design. Choose materials and change colors.
 - Walk through the design and compare lighting presets.
 - Save projects locally, restore JSON backups, and export SVG, PNG and design links.
-
-## Editing priorities
-
-- Show usable area and estimated costs for the active floor.
+- Review usable area and estimated costs for the current floor in Properties.
 
 ## Visualization and sharing
 
