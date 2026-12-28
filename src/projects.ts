@@ -153,7 +153,7 @@ export function parse(text:string):Project{
 export function link(project:Project){
  const value:Project={name:'Shared design',environment:project.environment,floors:project.floors.map((f,n)=>{
  const ids=new Map(f.items.map((i,index)=>[i.id,String(index)]))
- return {height:f.height,name:'Floor '+(n+1),items:f.items.map(i=>({...i,id:ids.get(i.id)!,name:i.kind,anchor:i.anchor&&{...i.anchor,id:ids.get(i.anchor.id)!}}))}
+ return {height:f.height,name:'Floor '+(n+1),items:f.items.map(i=>({...i,id:ids.get(i.id)!,name:i.kind,cost:catalog[i.kind][5],anchor:i.anchor&&{...i.anchor,id:ids.get(i.anchor.id)!}}))}
  })}
  const bytes=strToU8(JSON.stringify(value))
  if(bytes.length>maxSharedBytes)throw new Error('Design is too large for a link. Export the project file instead.')

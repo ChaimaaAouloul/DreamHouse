@@ -1,3 +1,4 @@
+import {estimateCsv,priced} from './estimate'
 import {useEffect,useLayoutEffect,useState,useRef,type ChangeEvent} from 'react'
 import {createPortal} from 'react-dom'
 import {Copy,Download,Image,Link,Trash2,Upload,X} from 'lucide-react'
@@ -74,9 +75,13 @@ export default function Library({mode,close,current,id,open,items,before,capture
  </li>)}</ul>
  </>}
  {mode==='Export & Share'&&<div className="share-tools">
- <p>Links share the layout and finishes with anyone who opens them. Custom names are removed.</p>
+ <p>Links share the layout and finishes with anyone who opens them. Links remove custom names and use catalog prices.</p>
  <button onClick={copy}><Link/> Copy design link</button>
  <button onClick={()=>download(new Blob([JSON.stringify(current)],{type:'application/json'}),filename+'.json')}><Download/> Back up project JSON</button>
+ <button disabled={!current.floors.some(floor=>floor.items.some(priced))} onClick={()=>{
+ const file=new Blob(['\uFEFF',estimateCsv(current)],{type:'text/csv;charset=utf-8'})
+ download(file,filename+'-estimate.csv')
+ }}><Download/> Download cost estimate CSV</button>
  <button disabled={!document.querySelector('#plan')} onClick={floorPlan}><Download/> Export 2D floor plan SVG</button>
  <label>Image format<select value={format} onChange={e=>setFormat(e.target.value)}>{['Landscape','Square','Portrait','Story'].map(v=><option key={v}>{v}</option>)}</select></label>
  <button onClick={()=>render()}><Image/> Download PNG</button>

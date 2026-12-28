@@ -141,3 +141,8 @@
 
 - Added an island with cupboard fronts and a seating overhang, a bar stool and a dishwasher. Reworked chair and oven shapes and floor-plan symbols.
 - Production build passed. Verified rotated model bounds, elevation, backup round trips, catalog placement, estimated cost, 3D startup and reload. The numeric corner test passed across Chromium, Firefox and WebKit.
+
+## 2026-12-28T00:58:36Z
+
+- Kitchen release passed 53 local checks and GitHub Actions run 52198382572. Deployment was skipped because Pages is disabled.
+- Furnishing prices can now be edited down to zero. Download a CSV of quantities and estimated subtotals by floor. Custom prices persist locally and in backups, while shared links restore catalog prices. Build and both focused estimate tests passed, including spreadsheet label escaping.

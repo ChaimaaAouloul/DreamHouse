@@ -1,3 +1,4 @@
+import {estimate,priced} from './estimate'
 import {totalArea} from './stairwells'
 import {lazy,Suspense,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -15,7 +16,7 @@ import '@fontsource/dm-sans/600.css'
 import './style.css'
 const Scene=lazy(()=>import('./Scene'))
 const tools={Select:MousePointer2,Room:Square,Outline:Hexagon,Wall:Slash,Measure:Ruler}
-const money=(n:number)=>'$'+n.toLocaleString('en-US')
+const money=(n:number)=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})
 function Field({label,value,change,min=-100,max=100}:{label:string;value:number;change:(v:number)=>void|boolean;min?:number;max?:number}){
  const displayed=round(value)
  return <label>{label}<input key={value} type="number" step="any" min={min} max={max} defaultValue={displayed} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{
@@ -242,7 +243,7 @@ function App(){
  <label>Material<select value={item.material} onChange={e=>update({material:e.target.value})}>{materials.map(m=><option key={m}>{m}</option>)}</select></label>
  <label>Color<input type="color" value={item.color} onChange={e=>update({color:e.target.value})}/></label>
  {item.kind==='Room'&&<label>Facade<input type="color" value={item.facade??'#faf8f2'} onChange={e=>update({facade:e.target.value})}/></label>}
- {item.cost>0&&<p>Estimated {money(item.cost)}</p>}
+ {priced(item)&&<Field label="Estimated cost · USD" min={0} max={1000000} value={item.cost} change={cost=>update({cost:round(cost)})}/>}
  </div>:<>
  <label>Floor name<input maxLength={120} value={f.name} onChange={e=>edit({name:e.target.value})}/></label>
  <Field label="Ceiling height · m" value={f.height} min={1} max={10} change={height=>edit({height,items:items.map(i=>['Room','Wall','Stairs'].includes(i.kind)?{...i,h:height}:roofs.includes(i.kind)?{...i,elevation:Math.max(0,i.elevation+height-f.height)}:i)})}/>
@@ -260,7 +261,7 @@ function App(){
  </>}
  </aside>
  <footer><button title="Catalog" aria-expanded={panel==='catalog'} onClick={()=>toggle(panel==='catalog'?'':'catalog')}><Armchair/></button>
- <span>{round(area)} m² total</span><span>{money(all.reduce((s,i)=>s+i.cost,0))} estimated</span>
+ <span>{round(area)} m² total</span><span>{money(estimate(all))} estimated</span>
  <div className="spacer"/><small>Concept design only · Dimensions in meters</small>
  <button title="Properties" aria-expanded={panel==='properties'} onClick={()=>toggle(panel==='properties'?'':'properties')}><SlidersHorizontal/></button></footer>
  {library&&<Library mode={library} close={()=>show('')} current={project} {...{items,id,open,before}} capture={()=>frame(items)}/>}
