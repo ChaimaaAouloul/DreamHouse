@@ -3,6 +3,7 @@
 ## Available
 
 - Snap to existing room corners and wall endpoints while drawing or measuring.
+- Trace rooms and walls on the floor below and transfer objects between floors with attached openings.
 - Draw rectangular and polygonal rooms, freestanding walls at any angle, and anchored openings.
 - Furnish multiple floors in the same model used for SVG and WebGL.
 - Adjacent rooms share coincident wall segments in 3D. Cutaway windows follow their wall height.

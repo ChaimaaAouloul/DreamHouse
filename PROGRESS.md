@@ -235,3 +235,7 @@
 ## 2026-12-28T16:03:18Z
 
 - GitHub Actions verified ad2c05b in run 52331549577. Deployment skipped. Corrected texture coordinates to preserve floor patterns on irregular rooms and cut slabs. Added wood grain, fabric weave and concrete pores. The build and four focused checks passed for coordinates, stairwell rendering and GPU resource reuse.
+
+## 2026-12-28T16:04:44Z
+
+- All 92 local checks passed for ad2c05b. Added a dashed lower-floor reference for tracing upper floors with endpoint snapping. The production build and three browser checks passed for a rotated room on a distant part of the plan, drawing, toolbar fit at 951 pixels and clean SVG export. Next verify the combined changes.

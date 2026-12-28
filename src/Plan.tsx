@@ -3,7 +3,7 @@ import {wallRuns} from './walls'
 import {floorCuts,type SlabCut,usableArea,wallParts} from './stairwells'
 import {memo,useMemo,useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind,nearestEndpoint,planEndpoints,snapPoint} from './placement'
-import {Minus,Plus,Scan,MoveHorizontal,Focus} from 'lucide-react'
+import {Minus,Plus,Scan,MoveHorizontal,Focus,Layers} from 'lucide-react'
 import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,edges,world,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
@@ -105,7 +105,10 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  const [center,pan]=useState<Point>(box)
  const [outline,setOutline]=useState<Point[]>([])
  const [cursor,setCursor]=useState<Point>()
- const endpoints=useMemo(()=>planEndpoints(items),[items])
+ const [showBelow,setShowBelow]=useState(false)
+ const reference=useMemo(()=>below?.items.filter(i=>['Room','Wall','Stairs'].includes(i.kind))??[],[below])
+ const outlines=useMemo(()=>showBelow?[...items,...reference]:items,[items,reference,showBelow])
+ const endpoints=useMemo(()=>planEndpoints(outlines),[outlines])
  const [target,setTarget]=useState<Point>()
  useEffect(()=>setTarget(undefined),[tool,snap,items])
  const [invalid,setInvalid]=useState(false)
@@ -264,6 +267,11 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  const cuts=useMemo(()=>floorCuts(roomGeometry,below),[roomGeometry,below])
  const ordered=useMemo(()=>list.slice().sort((a,b)=>layer(a)-layer(b)),[list])
  const selection=items.find(i=>i.id===selected)
+ function resetView(list:Item[]){
+ const box=bounds(list)
+ pan(box)
+ setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))
+ }
  function frameSelection(item:Item){
  const target=bounds([item])
  pan(target)
@@ -293,6 +301,15 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  <pattern id="Stone" width="1.2" height=".5" patternUnits="userSpaceOnUse"><path d="M0 0H1.2 M0 .25H1.2 M.6 0V.25 M0 .25V.5" stroke="#3334" strokeWidth=".025"/></pattern>
  </defs>
  <rect x={center.x-width/2} y={center.y-depth/2} width={width} height={depth} fill="url(#grid)"/>
+ {showBelow&&<g aria-label="Floor below" className="editing-guides" pointerEvents="none"
+   fill="none" stroke="#5382b0" strokeDasharray=".15 .08" strokeWidth={2/scale}>
+   {reference.map(item=>{
+     const points=item.kind==='Wall'?[{x:-item.w/2,y:0},{x:item.w/2,y:0}]:profile(item)
+     const path=points.map(p=>p.x+' '+p.y).join(' L')
+     return <path key={item.id} transform={'translate('+item.x+' '+item.y+') rotate('+item.angle+')'}
+       d={'M'+path+(item.kind==='Wall'?'':' Z')}/>
+   })}
+ </g>}
  {ordered.filter(i=>!roofs.includes(i.kind)||selected===i.id).map(i=>{
  const {x,y,w,d,angle,id}=i
  return <g key={id} data-name={i.name} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
@@ -325,7 +342,11 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  <button disabled={!outline.length} onClick={()=>{setOutline(p=>p.slice(0,-1));setInvalid(false)}}>Remove last</button>
  </div>}
  <div className="zoom bar">
+ {reference.length>0&&<button title="Show floor below" aria-pressed={showBelow} onClick={()=>{
+   if(!showBelow&&!items.length)resetView(reference)
+   setShowBelow(!showBelow)
+ }}><Layers/></button>}
  {selection&&<button title="Frame selection" onClick={()=>frameSelection(selection)}><Focus/></button>}
  <button title="Wall lengths" aria-pressed={lengths} onClick={toggleLengths}><MoveHorizontal/></button>
- <button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{const box=bounds(items);pan(box);setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))}}><Scan/></button></div></>
+ <button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>resetView(outlines)}><Scan/></button></div></>
 }

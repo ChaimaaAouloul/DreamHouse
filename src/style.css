@@ -39,6 +39,10 @@ i{height:13px;width:13px;border-radius:4px}
 footer{border-top:1px solid var(--line);gap:20px}
 footer button{display:none}
 @media(max-width:1100px){.tools span{display:none}}
+@media(min-width:951px) and (max-width:1030px){
+  .floors select{max-width:84px}
+  .zoom button{padding:6px}
+}
 @media(max-width:950px){
 main{grid-template-columns:1fr;grid-template-rows:56px 1fr 50px}
 aside{display:none;position:absolute;top:56px;bottom:50px;background:var(--paper);z-index:3;width:245px}
