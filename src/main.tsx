@@ -9,6 +9,7 @@ import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
 import {Challenge} from './Challenge'
 import {FloorActions} from './Floors'
+import {FloorItems} from './FloorItems'
 import {catalogType,kinds,snapPoint} from './placement'
 import {Plan,Symbol2D} from './Plan'
 import '@fontsource/dm-sans/400.css'
@@ -266,8 +267,7 @@ function App(){
  {Object.keys(terrainColors).map(terrain=><option key={terrain}>{terrain}</option>)}
  </select></label>
  <Field label="Sun direction °" value={environment.sunAngle} min={0} max={360} change={sunAngle=>changeEnvironment({sunAngle})}/>
- <h3>In this floor</h3>
- {items.map(i=><button className="list" key={i.id} onClick={()=>select(i.id)}><i style={{background:i.color}}/>{i.name}</button>)}
+ <FloorItems key={documentKey+":"+floor} items={items} select={id=>{setTool('Select');select(id)}}/>
  </>}
  </aside>
  <footer><button title="Catalog" aria-expanded={panel==='catalog'} onClick={()=>toggle(panel==='catalog'?'':'catalog')}><Armchair/></button>

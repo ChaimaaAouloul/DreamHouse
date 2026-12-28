@@ -582,3 +582,31 @@ test('snap endpoints precisely on a rotated room and bypass with Alt',async({pag
  await page.mouse.move(a.x,a.y)
  await expect(marker).toHaveCount(0)
 })
+
+test('find and edit floor objects by name or type in a long list',async({page})=>{
+ const items=Array.from({length:23},(_,n)=>create(n===22?'Desk':'Chair',n%6,Math.floor(n/6),{
+   name:n===22?'Walnut workstation':'Dining chair '+(n+1)
+ }))
+ const project={name:'Many objects',floors:[{name:'Ground',height:2.8,items},{name:'Upper',height:2.8,items:[]}]}
+ await page.goto('/')
+ await page.getByTitle('Projects').click()
+ await page.getByLabel('Import project').setInputFiles({
+   name:'objects.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))
+ })
+ const objects=page.getByRole('region',{name:'Floor objects'})
+ await expect(objects.locator('.list')).toHaveCount(20)
+ await button(page,'Next objects').click()
+ await expect(objects.locator('.list')).toHaveCount(3)
+ const search=page.getByLabel('Find objects')
+ await search.fill('WalNUT')
+ await expect(objects.locator('.list')).toHaveCount(1)
+ await search.fill('missing')
+ await expect(objects).toContainText('No matching objects')
+ await search.fill('desk')
+ await expect(objects.locator('.list')).toHaveCount(1)
+ await objects.getByRole('button',{name:/Walnut workstation/}).click()
+ await expect(page.getByLabel('Name',{exact:true})).toHaveValue('Walnut workstation')
+ await expect(page.locator('#plan [data-name="Walnut workstation"] .selection')).toBeVisible()
+ await page.getByLabel('Floor',{exact:true}).selectOption('1')
+ await expect(objects).toContainText('No objects on this floor')
+})

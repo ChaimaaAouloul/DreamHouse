@@ -196,3 +196,7 @@
 
 - Added a glass shower enclosure with tray and hardware, framed mirror, shaped toilet and recessed basin models. The 2D plan now distinguishes the shower and toilet. The production build and both focused tests passed, including model bounds and fixture placement, elevation and reload.
 - The Walk suite is running locally. The latest full GitHub verification passed for floor totals. Pages remains disabled.
+
+## 2026-12-28T06:09:35Z
+
+- Added object search in the current floor's Properties panel. Results match custom names and item types, with 20 entries per page. Selecting a result opens its properties in Select mode. The production preview build passed and three focused checks covered list navigation, bathroom reload and shared stairs.
