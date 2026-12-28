@@ -34,6 +34,14 @@ export default function Library({mode,close,current,id,open,items,before,capture
  const lastPage=Math.max(0,Math.ceil(matches.length/pageSize)-1)
  const visiblePage=Math.min(page,lastPage)
  const [notice,setNotice]=useState('')
+ const [manualLink,setManualLink]=useState('')
+ const linkField=useRef<HTMLInputElement>(null)
+ useEffect(()=>{
+   if(manualLink){
+     linkField.current?.focus()
+     linkField.current?.select()
+   }
+ },[manualLink])
  const [format,setFormat]=useState('Landscape')
  const err=(e:unknown)=>setNotice(e instanceof Error?e.message:'Could not complete action')
  const [recoveryOnly,setRecoveryOnly]=useState(false)
@@ -55,7 +63,22 @@ export default function Library({mode,close,current,id,open,items,before,capture
  }catch(e){err(e)}
  }
  async function copy(){
- try{await navigator.clipboard.writeText(link(current));setNotice('Link copied. Project, floor, and item names were removed.')}catch(e){err(e)}
+ let url:string
+ try{
+   url=link(current)
+ }catch(e){
+   setManualLink('')
+   err(e)
+   return
+ }
+ try{
+   await navigator.clipboard.writeText(url)
+   setManualLink('')
+   setNotice('Link copied. Project, floor, and item names were removed.')
+ }catch{
+   setManualLink(url)
+   setNotice('Clipboard unavailable. Copy the design link manually.')
+ }
  }
  async function floorPlan(){
  try{
@@ -103,6 +126,9 @@ export default function Library({mode,close,current,id,open,items,before,capture
  {mode==='Export & Share'&&<div className="share-tools">
  <p>Links share the layout and finishes with anyone who opens them. Links remove custom names and use catalog prices.</p>
  <button onClick={copy}><Link/> Copy design link</button>
+ {manualLink&&<label>Design link
+   <input ref={linkField} readOnly value={manualLink} onClick={e=>e.currentTarget.select()}/>
+ </label>}
  <button onClick={()=>download(new Blob([JSON.stringify(current)],{type:'application/json'}),filename+'.json')}><Download/> Back up project JSON</button>
  <button disabled={!current.floors.some(floor=>floor.items.some(priced))} onClick={()=>{
  const file=new Blob(['\uFEFF',estimateCsv(current)],{type:'text/csv;charset=utf-8'})

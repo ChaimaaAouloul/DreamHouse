@@ -223,3 +223,7 @@
 
 - Resumed after an interruption. No pushes between 11:05 UTC and 15:53 UTC. Confirmed origin/main at 62dab45. Run 52281826441 passed verification and skipped deployment. Pages remains disabled and the site returns 404.
 - Added pointer-centered wheel zoom, tested in Chromium, Firefox and WebKit. Camera bookmark changes reuse 3D buffers until geometry changes. Four focused 3D checks passed. Renaming a test during the previous local run prevented one worker from finding it, with 81 others passing. The new production build passed and the combined suite is running.
+
+## 2026-12-28T15:57:58Z
+
+- If clipboard access fails, the share dialog now selects a manually copyable design link. Four focused checks passed including mobile Chromium, Firefox and WebKit, and opening the link stripped custom names and the source query.
