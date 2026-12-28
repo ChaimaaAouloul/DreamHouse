@@ -185,7 +185,7 @@ export function planSvg(source:SVGSVGElement,items:Item[]){
  svg.style.background='#f5f7f5'
  svg.style.fontFamily='sans-serif'
  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
- svg.querySelectorAll('.selection').forEach(el=>el.remove())
+ svg.querySelectorAll('.selection,.editing-guides').forEach(el=>el.remove())
  svg.querySelector('rect[fill="url(#grid)"]')?.remove()
  return new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'})
 }

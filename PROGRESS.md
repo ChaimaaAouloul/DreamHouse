@@ -146,3 +146,8 @@
 
 - Kitchen release passed 53 local checks and GitHub Actions run 52198382572. Deployment was skipped because Pages is disabled.
 - Furnishing prices can now be edited down to zero. Download a CSV of quantities and estimated subtotals by floor. Custom prices persist locally and in backups, while shared links restore catalog prices. Build and both focused estimate tests passed, including spreadsheet label escaping.
+
+## 2026-12-28T01:01:39Z
+
+- Cost estimates passed all 55 local checks and GitHub Actions run 52198791928.
+- Added wall length labels to the zoom controls. Shared segments are labeled once and angled text stays upright. SVG and PNG exports retain the toggle and omit draft outlines, temporary measurements and selection handles. Build and focused tests passed on Chromium, WebKit and Firefox.

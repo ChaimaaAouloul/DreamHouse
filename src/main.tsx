@@ -59,6 +59,7 @@ function App(){
  const [past,history]=useState<Project[]>([]),[future,redoList]=useState<Project[]>([])
  const [floor,level]=useState(0),[selected,select]=useState<string>()
  const [tool,setTool]=useState('Select'),[snap,grid]=useState(true),[three,view]=useState(false)
+ const [lengths,setLengths]=useState(false)
  const [dark,theme]=useState(()=>{
  try{return localStorage.getItem('dreamhouse-theme')==='dark'}catch{return false}
  })
@@ -216,7 +217,7 @@ function App(){
  <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
  <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button>
  <button title="Mark Before image" aria-pressed={!!before} onClick={()=>frame(items).then(img=>{setBefore(img);notify('Before image captured')}).catch(e=>notify(e.message))}><Camera/></button></div>
- {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project} saveViews={viewpoints=>edit({viewpoints})}/></Suspense>:<Plan below={project.floors[floor-1]} key={floor+":"+documentKey} {...editor} {...{tool,setTool,height:f.height}}/>}
+ {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project} saveViews={viewpoints=>edit({viewpoints})}/></Suspense>:<Plan lengths={lengths} toggleLengths={()=>setLengths(!lengths)} below={project.floors[floor-1]} key={floor+":"+documentKey} {...editor} {...{tool,setTool,height:f.height}}/>}
  {!['Select','Outline'].includes(tool)&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
  <div className="bar floors"><Layers/><select aria-label="Floor" value={floor} onChange={e=>{level(+e.target.value);select(undefined)}}>{project.floors.map((g,n)=><option key={n} value={n}>{g.name}</option>)}</select>
  <button title="Add floor" disabled={project.floors.length>=20} onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>

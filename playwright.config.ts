@@ -1,6 +1,6 @@
 import {defineConfig} from '@playwright/test'
 
-const crossBrowser = /draw room and wall|mobile catalog|challenge progress|copy and reorder|modal focus|keyboard precision|recover the active|build a room and wall by keyboard|edit room corners by keyboard/
+const crossBrowser = /draw room and wall|mobile catalog|challenge progress|copy and reorder|modal focus|keyboard precision|recover the active|build a room and wall by keyboard|edit room corners by keyboard|dimension shared walls/
 
 export default defineConfig({
   testDir: 'tests',

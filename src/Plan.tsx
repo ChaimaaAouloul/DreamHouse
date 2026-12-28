@@ -1,7 +1,8 @@
+import {wallRuns} from './walls'
 import {stairwells,usableArea} from './stairwells'
 import {useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind} from './placement'
-import {Minus,Plus,Scan} from 'lucide-react'
+import {Minus,Plus,Scan,MoveHorizontal} from 'lucide-react'
 import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,insideRoom,world,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
@@ -51,7 +52,22 @@ export function Symbol2D({i,below}:{i:Item;below?:Floor}){
  default:return base
  }
 }
-export function Plan({items,selected,select,save,place,tool,setTool,snap,height,below}:{below?:Floor;tool:string;setTool:(s:string)=>void;height:number}&EditorProps){
+function WallLengths({items}:{items:Item[]}){
+ return <g className="wall-lengths" pointerEvents="none" textAnchor="middle" fontWeight="600" fill="#134b40">
+ {wallRuns(items).map(({edge},index)=>{
+   const angle=((edge.angle+90)%180+180)%180-90
+   const label=round(edge.w)+' m'
+   const size=Math.min(.22,edge.w/(label.length*.65+1))
+   const width=size*(label.length*.65+.6)
+   return <g key={index} transform={`translate(${edge.x} ${edge.y}) rotate(${angle})`}>
+     <rect x={-width/2} y={-size*.72} width={width} height={size*1.44} rx={size*.3} fill="#edf9f4" stroke="#387462" strokeWidth={size*.055}/>
+     <text y={size*.34} fontSize={size}>{label}</text>
+   </g>
+ })}
+ </g>
+}
+
+export function Plan({items,selected,select,save,place,tool,setTool,snap,height,below,lengths,toggleLengths}:{lengths:boolean;toggleLengths:()=>void;below?:Floor;tool:string;setTool:(s:string)=>void;height:number}&EditorProps){
  const svg=useRef<SVGSVGElement>(null)
  const [size,setSize]=useState([800,600])
  const [box]=useState(()=>bounds(items))
@@ -230,6 +246,8 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  {i.outline&&profile(i).map((corner,n)=><circle key={n} aria-label={'Corner '+(n+1)} cx={corner.x+w/2} cy={corner.y+d/2} r={Math.max(.095,6/scale)} onPointerDown={e=>down(e,id,'Vertex',n)}/>)}
  <text x={w/2} y={d+.38} fill="#176954" stroke="none" textAnchor="middle" fontSize=".23">{round(w)} × {round(d)} m</text></>}</g>}
  </g>})}
+ {lengths&&<WallLengths items={list}/>}
+ <g className="editing-guides" pointerEvents="none">
  <g stroke="#008565" strokeDasharray=".11 .08" strokeWidth={1.5/scale} pointerEvents="none">
  {guides.x!==undefined&&<line x1={guides.x} x2={guides.x} y1={center.y-depth/2} y2={center.y+depth/2}/>}
  {guides.y!==undefined&&<line y1={guides.y} y2={guides.y} x1={center.x-width/2} x2={center.x+width/2}/>}
@@ -240,11 +258,14 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  {outline.map((p,n)=><circle key={n} cx={p.x} cy={p.y} r={(n===0?7:4)/scale} fill="white"/>)}
  </g>}
  {measure&&<g><line x1={measure[0].x} x2={measure[1].x} y1={measure[0].y} y2={measure[1].y} stroke="#c25629" strokeWidth=".045"/><text x={measure[1].x} y={measure[1].y-.16} fill="#c25629" fontSize=".3">{round(Math.hypot(measure[1].x-measure[0].x,measure[1].y-measure[0].y))} m</text></g>}
+ </g>
  </svg>
  {tool==='Outline'&&<div className="outline-help bar">
  <span>{invalid?'Use at least three corners and avoid crossing walls.':'Click corners. Click the first corner to close.'}</span>
  <button disabled={outline.length<3} onClick={finishOutline}>Finish</button>
  <button disabled={!outline.length} onClick={()=>{setOutline(p=>p.slice(0,-1));setInvalid(false)}}>Remove last</button>
  </div>}
- <div className="zoom bar"><button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{const box=bounds(items);pan(box);setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))}}><Scan/></button></div></>
+ <div className="zoom bar">
+ <button title="Wall lengths" aria-pressed={lengths} onClick={toggleLengths}><MoveHorizontal/></button>
+ <button title="Zoom out" onClick={()=>changeZoom(.8)}><Minus/></button>{Math.round(100*zoom)}%<button title="Zoom in" onClick={()=>changeZoom(1.25)}><Plus/></button><button title="Reset view" onClick={()=>{const box=bounds(items);pan(box);setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))}}><Scan/></button></div></>
 }
