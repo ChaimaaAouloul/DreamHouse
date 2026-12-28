@@ -28,7 +28,7 @@ export const Symbol2D=memo(function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  return <line key={index} x1={a.x+w/2} y1={a.y+d/2} x2={b.x+w/2} y2={b.y+d/2} stroke="#37423f" strokeWidth={i.thickness} strokeLinecap="square"/>
  }):<polygon points={polygon(corners)} fill="none" stroke="#37423f" strokeWidth={i.thickness}/>}
  {holes.map((hole,index)=><polygon key={index} aria-label="Stairwell" points={polygon(hole)} strokeDasharray=".12 .06" strokeWidth=".04" fill="none"/>)}
- <text x={w/2+center.x} y={d/2+center.y} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(usableArea(i,holes))} m²</tspan></text>
+ <text className="room-label" x={w/2+center.x} y={d/2+center.y} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(usableArea(i,holes))} m²</tspan></text>
  </>
  }
  case 'Pergola':{
@@ -321,7 +321,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  </g>}
  {ordered.filter(i=>!roofs.includes(i.kind)||selected===i.id).map(i=>{
  const {x,y,w,d,angle,id}=i
- return <g key={id} data-name={i.name} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
+ return <g key={id} data-name={i.name} data-kind={i.kind} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
  <Symbol2D i={i} cut={cuts.get(id)}/>
  {selected===id&&<g className="selection" stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
  {!opening(i)&&tool==='Select'&&<>

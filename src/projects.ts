@@ -184,13 +184,21 @@ export function download(blob:Blob,name:string){
  a.href=url;a.download=name;a.click()
  setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
-export function planSvg(source:SVGSVGElement,items:Item[]){
+export function planSvg(source:SVGSVGElement,items:Item[],includeNames=false){
  const svg=source.cloneNode(true) as SVGSVGElement
  const b=bounds(resolve(items)),w=Math.max(4,b.w+2),d=Math.max(4,b.d+2)
  svg.setAttribute('viewBox',[b.x-w/2,b.y-d/2,w,d].join(' '))
  const scale=1600/Math.max(w,d)
  svg.setAttribute('width',String(Math.max(1,Math.round(w*scale))))
  svg.setAttribute('height',String(Math.max(1,Math.round(d*scale))))
+ if(!includeNames){
+   svg.querySelectorAll('[data-name]').forEach(node=>node.setAttribute('data-name',node.getAttribute('data-kind')??''))
+   svg.querySelectorAll('.room-label').forEach(label=>{
+     const area=label.querySelector('tspan')
+     label.textContent='Room'
+     if(area)label.append(area)
+   })
+ }
  svg.style.background='#f5f7f5'
  svg.style.fontFamily='sans-serif'
  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')

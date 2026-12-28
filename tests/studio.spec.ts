@@ -88,7 +88,7 @@ test('render, walk, change lighting and download comparison from both views',asy
  await page.getByTitle('Export & Share').click()
  await page.getByLabel('Image format').selectOption('Portrait')
  const [download]=await Promise.all([page.waitForEvent('download'),button(page,'Download before & after').click()])
- expect(download.suggestedFilename()).toBe('Scandinavian-home-before-after.png')
+ expect(download.suggestedFilename()).toBe('DreamHouse-before-after.png')
  expect(await download.failure()).toBeNull()
 })
 

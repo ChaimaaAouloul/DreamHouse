@@ -263,3 +263,8 @@
 
 - All 111 local checks passed on the duplicate-opening build. Run 52385303691 verified the lighting build under Xvfb including the Firefox WebGL checks. Pages deployment skipped.
 - Added an armchair with upholstered cushions and an oval coffee table with a pedestal. Production build and five focused tests passed for model bounds, placement, estimates, reopening the plan and mobile catalog access. Next verify the full catalog suite.
+
+## 2026-12-28T21:17:29Z
+
+- All 115 lighting checks passed locally under Xvfb. GitHub Actions verified the lounge release in run 52386495634 and skipped deployment.
+- Added a choice to hide or include custom names in SVG and PNG exports. The default uses generic room labels and filenames, including for both frames of Before & After. Local plans and JSON backups retain their original names. Build and seven focused checks passed for SVG, mixed-view comparison and Story exports across Chromium, Firefox and WebKit. Next run the combined suite.

@@ -7,7 +7,12 @@ import {uid,type Project,type Item} from './model'
 import {template,templates,challenges} from './templates'
 import {projects,write,erase,parse,maxBackupBytes,download,link,planSvg,raster,imageBlob,social,type Saved} from './projects'
 
-export type Frame={image:CanvasImageSource;w:number;h:number}
+export type Frame=HTMLCanvasElement|{anonymous:Blob;named:Blob}
+
+async function renderFrame(snapshot:Frame,label:string,includeNames:boolean){
+ const image=snapshot instanceof HTMLCanvasElement?snapshot:await raster(includeNames?snapshot.named:snapshot.anonymous)
+ return {image,label,w:image.width,h:image.height}
+}
 const pageSize=12
 const projectName=(project:Project)=>project.name||'Untitled design'
 type Props={mode:string;close:()=>void;current:Project;items:Item[];id:string;open:(id:string,p:Project)=>void;before?:Frame;capture:()=>Promise<Frame>}
@@ -42,6 +47,7 @@ export default function Library({mode,close,current,id,open,items,before,capture
      linkField.current?.select()
    }
  },[manualLink])
+ const [includeNames,setIncludeNames]=useState(false)
  const [format,setFormat]=useState('Landscape')
  const err=(e:unknown)=>setNotice(e instanceof Error?e.message:'Could not complete action')
  const [recoveryOnly,setRecoveryOnly]=useState(false)
@@ -80,18 +86,21 @@ export default function Library({mode,close,current,id,open,items,before,capture
    setNotice('Clipboard unavailable. Copy the design link manually.')
  }
  }
+ const imageName=includeNames?filename:'DreamHouse'
  async function floorPlan(){
  try{
  const svg=document.querySelector<SVGSVGElement>('#plan')
  if(!svg)throw new Error('Open the 2D view before exporting a floor plan.')
- download(planSvg(svg,items),filename+'-floor-plan.svg')
+ download(planSvg(svg,items,includeNames),imageName+'-floor-plan.svg')
  }catch(e){err(e)}
  }
  async function render(comparison=false){
  try{
  const after=await capture()
- const views=comparison&&before?[{...before,label:'Before'},{...after,label:'After'}]:[{...after,label:'Design'}]
- download(await imageBlob(social(views,format)),filename+(comparison?'-before-after':'')+'.png')
+ const views=comparison&&before
+   ?await Promise.all([renderFrame(before,'Before',includeNames),renderFrame(after,'After',includeNames)])
+   :[await renderFrame(after,'Design',includeNames)]
+ download(await imageBlob(social(views,format)),imageName+(comparison?'-before-after':'')+'.png')
  }catch(e){err(e)}
  }
  return createPortal(<dialog ref={dialog} aria-label={mode} onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
@@ -134,6 +143,10 @@ export default function Library({mode,close,current,id,open,items,before,capture
  const file=new Blob(['\uFEFF',estimateCsv(current)],{type:'text/csv;charset=utf-8'})
  download(file,filename+'-estimate.csv')
  }}><Download/> Download cost estimate CSV</button>
+ <label>Names in SVG and PNG<select value={includeNames?'named':'private'} onChange={e=>setIncludeNames(e.target.value==='named')}>
+ <option value="private">Hide custom names</option>
+ <option value="named">Include project and object names</option>
+ </select></label>
  <button disabled={!document.querySelector('#plan')} onClick={floorPlan}><Download/> Export 2D floor plan SVG</button>
  <label>Image format<select value={format} onChange={e=>setFormat(e.target.value)}>{['Landscape','Square','Portrait','Story'].map(v=><option key={v}>{v}</option>)}</select></label>
  <button onClick={()=>render()}><Image/> Download PNG</button>
@@ -149,10 +162,10 @@ export async function frame(items:Item[]):Promise<Frame>{
  const image=document.createElement('canvas')
  image.width=canvas.width;image.height=canvas.height
  image.getContext('2d')!.drawImage(canvas,0,0)
- return {image,w:image.width,h:image.height}
+ return image
  }
  const plan=document.querySelector<SVGSVGElement>('#plan')
  if(!plan)throw new Error('Wait for the design to finish loading.')
- const image=await raster(planSvg(plan,items))
- return {image,w:image.width,h:image.height}
+ // Keep both versions of a Before plan so the later export choice applies to both frames.
+ return {anonymous:planSvg(plan,items),named:planSvg(plan,items,true)}
 }
