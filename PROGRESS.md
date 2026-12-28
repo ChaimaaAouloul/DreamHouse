@@ -186,3 +186,8 @@
 
 - All 66 stair release tests passed locally. The latest push superseded its CI run.
 - Added active floor area and cost totals in Properties and net area for a selected room. The production build and eight estimate and stair checks passed. Verified that a shared stair removes 1.5 m² from each side and that changing floors keeps project totals separate. Next verify the combined browser suite and publishing workflow.
+
+## 2026-12-28T06:06:58Z
+
+- All 70 checks passed for current-floor totals and endpoint snapping. GitHub Actions run 52236230084 passed verification and skipped deployment. The public URL still returns 404.
+- Added an optional Avoid walls control for manual Walk movement. Rotated wall solids block movement while allowing door clearances. Windows block movement and starting points move away from internal partitions when space permits. The production build and all six focused Walk checks passed. The full suite runs next.

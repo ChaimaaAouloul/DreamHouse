@@ -1,5 +1,4 @@
-import {floorPoint} from './outline'
-import {walkPose} from './walkthrough'
+import {walkPose,walkStart,walkStep} from './walkthrough'
 import {cutaway} from './walls'
 import {floorCuts,type SlabCut,wallParts} from './stairwells'
 import {useEffect,useRef,useState} from 'react'
@@ -9,9 +8,9 @@ import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,world,resolve,opening,solids,rad} from './model'
+import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
-import {Footprints,Orbit,Scan} from 'lucide-react'
+import {Footprints,Orbit,Scan,BrickWall} from 'lucide-react'
 
 export function model(i:Item,cut?:SlabCut){
  const group=new T.Group()
@@ -216,6 +215,7 @@ const presets={
 }
 function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
  const root=new T.Group()
+ const barriers:Item[]=[]
  let base=0
  let lights=0
  floors.slice(0,cut?floor+1:undefined).forEach((f,index)=>{
@@ -227,6 +227,7 @@ function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
  const obj=model(i,cuts.get(i.id))
  obj.position.y+=base
  if(index!==floor)obj.userData.id=undefined
+ else if(i.kind==='Solid'||i.kind==='Window')barriers.push(i)
  for(const light of obj.children.filter(child=>child instanceof T.PointLight)){
  if(lights++>=8)obj.remove(light)
  }
@@ -244,7 +245,7 @@ function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
  }
  base+=f.height
  })
- return root
+ return {objects:root,barriers}
 }
 
 export default function Scene({project,floor,select,saveViews,place,save,selected,snap}:Props){
@@ -254,6 +255,10 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  const building=useRef(new T.Group())
  const highlight=useRef<T.BoxHelper>(undefined)
  const [walk,setWalk]=useState(false)
+ const [avoidWalls,setAvoidWalls]=useState(false)
+ const barriers=useRef<Item[]>([])
+ const collisions=useRef(false)
+ collisions.current=avoidWalls
  const [playing,setPlaying]=useState(false)
  const route=useRef<{views:Viewpoint[];start?:number}>(undefined)
  const walkViews=project.floors[floor].viewpoints?.filter(view=>view.walk)??[]
@@ -341,7 +346,10 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  }else if(walk&&held.size){
  const forward=Number(held.has('w')||held.has('arrowup'))-Number(held.has('s')||held.has('arrowdown'))
  const right=Number(held.has('d')||held.has('arrowright'))-Number(held.has('a')||held.has('arrowleft'))
- camera.position.add(new T.Vector3(right,0,-forward).normalize().applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(speed))
+ const step=new T.Vector3(right,0,-forward).normalize().applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(speed)
+ const {x,y,z}=camera.position
+ const destination=walkStep({x,y:z},{x:step.x,y:step.z},collisions.current?barriers.current:[],y-base)
+ camera.position.set(destination.x,y,destination.y)
  invalidate.current()
  }
  renderer.render(scene,camera)
@@ -358,7 +366,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  if(walk){
  const room=items.find(i=>i.kind==='Room')
  const cuts=floorCuts(items,current.current.floors[floor-1])
- const start=room?world(floorPoint(profile(room),cuts.get(room.id)?.holes??[],{x:0,y:room.d*.32}),room):box
+ const start=room?walkStart(room,cuts.get(room.id)?.holes??[],items):box
  const eyeHeight=Math.min(1.6,current.current.floors[floor].height*.85)
  camera.position.set(start.x,base+eyeHeight,start.y)
  camera.rotation.set(-.13,-rad(room?.angle??0),0,'YXZ')
@@ -504,7 +512,8 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  useEffect(()=>changeLight.current(light),[light,project.environment])
  useEffect(()=>{
  const group=building.current
- const objects=createBuilding(project.floors,floor,cut&&!walk)
+ const {objects,barriers:blocks}=createBuilding(project.floors,floor,cut&&!walk)
+ barriers.current=blocks
  group.add(objects)
  invalidate.current()
  return ()=>{dispose(objects);group.remove(objects)}
@@ -538,6 +547,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  <div className="zoom bar">
  <button title="Reset camera" onClick={()=>{stopPlayback();resetCamera.current()}}><Scan/></button>
  <button onClick={()=>setWalk(!walk)}>{walk?<Orbit/>:<Footprints/>}{walk?'Orbit':'Walk'}</button>
+ {walk&&<button title="Avoid walls" aria-pressed={avoidWalls} onClick={()=>setAvoidWalls(!avoidWalls)}><BrickWall/></button>}
  {!walk&&<button aria-pressed={cut} onClick={()=>setCut(!cut)}>Cutaway</button>}
  <select aria-label="Lighting" value={light} onChange={e=>setLight(e.target.value as Lighting)}>{Object.keys(presets).map(t=><option key={t}>{t}</option>)}</select>
  </div>{walk&&<>

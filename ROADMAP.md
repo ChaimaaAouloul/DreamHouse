@@ -9,7 +9,7 @@
 - Stair openings can span adjacent rooms. Shared wall segments, usable area and walk starting points follow the cutouts.
 - Room corners can be adjusted with coordinates. DreamHouse rejects edits that would make the outline invalid.
 - Start from eleven templates or an empty design. Choose materials and change colors.
-- Walk through the design and compare lighting presets.
+- Walk through the design with optional wall collisions and compare lighting presets.
 - Save projects locally, restore JSON backups, and export SVG, PNG and design links.
 - Review usable area and estimated costs for the current floor in Properties.
 
