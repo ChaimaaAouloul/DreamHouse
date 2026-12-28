@@ -19,13 +19,16 @@ export function withCeiling(item:Item,previous:number,height:number){
  return item
 }
 
+export function copyWithOpenings(items:Item[],item:Item){
+ return copyItems([item,...items.filter(i=>i.anchor?.id===item.id)])
+}
+
 export function moveToFloor(floors:Floor[],from:number,to:number,item:Item){
  const source=floors[from]
  const destination=floors[to]
  const moves=(candidate:Item)=>candidate.id===item.id||candidate.anchor?.id===item.id
  // Imported designs only guarantee unique IDs within a single floor.
- const group=[item,...source.items.filter(i=>i.anchor?.id===item.id)]
- const moved=copyItems(group)
+ const moved=copyWithOpenings(source.items,item)
  if(item.h===source.height||roofs.includes(item.kind)){
    moved[0]=withCeiling(moved[0],source.height,destination.height)
  }

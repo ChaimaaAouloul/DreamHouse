@@ -248,3 +248,7 @@
 ## 2026-12-28T20:56:24Z
 
 - Reproduced the floor selector covering Frame selection and Reset camera at 951 px and covering Frame selection at 1031 px. Moved the floor toolbar above the 3D scene controls on narrow desktops and prevented Add floor clipping on mobile Firefox. Build and three browser checks passed at widths of 320, 360, 951 and 1031 px. Next check duplication of rooms with hosted openings.
+
+## 2026-12-28T20:58:48Z
+
+- Room and wall duplication now copies attached doors and windows with independent anchors in one undo step. The production build and eight focused checks passed, including rotated wall and room copies in all three browsers, redo, reload and verification of exported positions and IDs. The toolbar push superseded the previous Actions run. Next verify all changes together.

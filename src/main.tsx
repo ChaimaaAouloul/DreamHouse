@@ -8,7 +8,7 @@ import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
 import {write,read,shared,parse} from './projects'
 import {Challenge} from './Challenge'
-import {FloorActions,moveToFloor,withCeiling} from './Floors'
+import {copyWithOpenings,FloorActions,moveToFloor,withCeiling} from './Floors'
 import {FloorItems} from './FloorItems'
 import {catalogType,kinds,snapPoint} from './placement'
 import {Plan,Symbol2D} from './Plan'
@@ -138,10 +138,12 @@ function App(){
  function save(items:Item[]){edit({items})}
  function update(props:Partial<Item>){save(items.map(i=>i===item?{...i,...props}:i))}
  function remove(){if(item){save(items.filter(i=>i!==item&&i.anchor?.id!==selected));select(undefined)}}
- function put(i:Item){
- if(items.length>=2000){warn('Item limit reached. Start a new design or remove an item.');return}
+ function put(i:Item,openings:Item[]=[]){
+ if(all.length+1+openings.length>2000){
+ warn('This would exceed the 2,000-item limit.');return
+ }
  if(opening(i)){i=attach(i,items);if(!i.anchor){warn('Draw a room or wall first');return}}
- save([...items,i]);select(i.id);setTool('Select');toggle('')
+ save([...items,i,...openings]);select(i.id);setTool('Select');toggle('')
  }
  function place(kind:string,point?:Point){
  const target=item??items.find(i=>i.kind==='Room')
@@ -157,7 +159,11 @@ function App(){
  if(structure||kind==='Stairs')i.h=f.height
  put(i)
  }
- function duplicate(){if(item)put({...item,id:uid(),x:item.x+.5,y:item.y+.5})}
+ function duplicate(){
+ if(!item)return
+ const [copy,...openings]=copyWithOpenings(items,item)
+ put({...copy,x:item.x+.5,y:item.y+.5},openings)
+ }
  useEffect(()=>{
  function key(e:KeyboardEvent){
  if(library)return

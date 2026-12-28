@@ -46,7 +46,7 @@ New designs also include a luxury mansion, small apartment, tiny house, Scandina
 | Snap endpoints | With the grid on, draw rooms, outlines, walls or measurements near a room corner or wall end. A green ring marks the exact endpoint. Hold Alt to use the grid alone. |
 | Align | With snapping enabled, drag near a matching center or edge. Hold Alt to suppress alignment guides. |
 | Rotate 90° | R |
-| Duplicate | Ctrl or Cmd + D |
+| Duplicate | Ctrl or Cmd + D. Room and wall copies include their attached doors and windows. |
 | Delete | Delete or Backspace |
 | Undo or redo | Ctrl or Cmd + Z, then Shift + Z with the same modifier to redo |
 | Clear selection | Escape |
