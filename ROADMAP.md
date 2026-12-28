@@ -5,7 +5,7 @@
 - Snap to existing room corners and wall endpoints while drawing or measuring.
 - Trace rooms and walls on the floor below and transfer objects between floors with attached openings.
 - Draw rectangular and polygonal rooms, freestanding walls at any angle, and anchored openings.
-- Furnish multiple floors in the same model used for SVG and WebGL.
+- Furnish multiple floors in the same model used for SVG and WebGL. Show only the active floor in the 3D Orbit view.
 - Adjacent rooms share coincident wall segments in 3D. Cutaway windows follow their wall height.
 - Stair openings can span adjacent rooms. Shared wall segments, usable area and walk starting points follow the cutouts.
 - Room corners can be adjusted with coordinates. DreamHouse rejects edits that would make the outline invalid.

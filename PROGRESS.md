@@ -239,3 +239,8 @@
 ## 2026-12-28T16:04:44Z
 
 - All 92 local checks passed for ad2c05b. Added a dashed lower-floor reference for tracing upper floors with endpoint snapping. The production build and three browser checks passed for a rotated room on a distant part of the plan, drawing, toolbar fit at 951 pixels and clean SVG export. Next verify the combined changes.
+
+## 2026-12-28T20:53:44Z
+
+- Resumed after a gap in pushes from 16:04 UTC to 20:53 UTC. Confirmed origin/main at 4611626. Its local suite reported 96 passes and Actions run 52332645854 succeeded. Pages remains disabled and the public URL returns 404.
+- Added active-floor isolation in Orbit. The production build and six focused checks passed across Chromium, Firefox and WebKit. Exact screenshot equality proved unreliable, so the tests verify rendered draw counts on toggling isolation and raycast the isolated floor to confirm its stair cut and elevation. Next run the full suite and check narrow-screen controls.

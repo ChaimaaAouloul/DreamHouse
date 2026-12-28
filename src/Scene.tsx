@@ -10,7 +10,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
-import {Footprints,Orbit,Scan,BrickWall,Focus} from 'lucide-react'
+import {Footprints,Orbit,Scan,BrickWall,Focus,Layers} from 'lucide-react'
 
 export function model(i:Item,cut?:SlabCut){
  const group=new T.Group()
@@ -281,12 +281,15 @@ const presets={
  Sunset:{sky:'#ffcfac',sun:'#ffaa6b',strength:2.35,ambient:1.24,altitude:4},
  Night:{sky:'#202944',sun:'#9abaff',strength:.55,ambient:.52,altitude:14}
 }
-function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
+export function createBuilding(floors:Project['floors'],floor:number,cut:boolean,isolated=false){
  const root=new T.Group()
  const barriers:Item[]=[]
- let base=0
+ const first=isolated?floor:0
+ const last=isolated||cut?floor+1:floors.length
+ let base=floors.slice(0,first).reduce((sum,f)=>sum+f.height,0)
  let lights=0
- floors.slice(0,cut?floor+1:undefined).forEach((f,index)=>{
+ for(let index=first;index<last;index++){
+ const f=floors[index]
  const items=resolve(f.items)
  const cuts=floorCuts(items,floors[index-1])
  const {runs,display}=cutaway(items,cut&&index===floor)
@@ -312,7 +315,7 @@ function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
  }
  }
  base+=f.height
- })
+ }
  return {objects:root,barriers}
 }
 
@@ -355,6 +358,8 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  }
  const [light,setLight]=useState<Lighting>('Daylight')
  const [cut,setCut]=useState(true)
+ const [isolated,isolate]=useState(false)
+ const activeOnly=isolated&&!walk&&project.floors.length>1
  const [error,setError]=useState(false)
  const keys=useRef(new Set<string>())
  const invalidate=useRef(()=>{})
@@ -604,12 +609,12 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  useEffect(()=>changeLight.current(light),[light,project.environment])
  useEffect(()=>{
  const group=building.current
- const {objects,barriers:blocks}=createBuilding(buildingFloors,floor,cut&&!walk)
+ const {objects,barriers:blocks}=createBuilding(buildingFloors,floor,cut&&!walk,activeOnly)
  barriers.current=blocks
  group.add(objects)
  invalidate.current()
  return ()=>{dispose(objects);group.remove(objects)}
- },[buildingFloors,floor,cut,walk])
+ },[buildingFloors,floor,cut,walk,activeOnly])
  useEffect(()=>{
  if(!selected)return
  const group=building.current
@@ -630,7 +635,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  helper.dispose()
  invalidate.current()
  }
- },[buildingFloors,floor,cut,walk,selected])
+ },[buildingFloors,floor,cut,walk,activeOnly,selected])
  return <><div className="scene" ref={mount}>{error&&<p>3D needs WebGL 2. Enable hardware acceleration or use the 2D plan.</p>}</div>
  {!error&&<Viewpoints views={project.floors[floor].viewpoints??[]} change={saveViews} capture={()=>getView.current?.()} open={view=>{
  stopPlayback()
@@ -645,6 +650,8 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  <button onClick={()=>setWalk(!walk)}>{walk?<Orbit/>:<Footprints/>}{walk?'Orbit':'Walk'}</button>
  {walk&&<button title="Avoid walls" aria-pressed={avoidWalls} onClick={()=>setAvoidWalls(!avoidWalls)}><BrickWall/></button>}
  {!walk&&<button aria-pressed={cut} onClick={()=>setCut(!cut)}>Cutaway</button>}
+ {!walk&&!error&&project.floors.length>1&&
+ <button title="Show only active floor" aria-pressed={activeOnly} onClick={()=>isolate(!isolated)}><Layers/></button>}
  <select aria-label="Lighting" value={light} onChange={e=>setLight(e.target.value as Lighting)}>{Object.keys(presets).map(t=><option key={t}>{t}</option>)}</select>
  </div>{walk&&<>
  {playing?<button className="hint" onClick={stopPlayback}>Stop playback</button>:
