@@ -19,12 +19,17 @@ test('play a saved walkthrough, cancel, then record to the final view',async({pa
  test.setTimeout(60000)
  await page.goto('/')
  const cabin=template('Cozy cabin')
- cabin.floors[0].viewpoints=[entrance,window]
+ cabin.floors[0].viewpoints=[window,entrance]
  await page.getByTitle('Projects').click()
  await page.locator('input[type=file]').setInputFiles({
  name:'cabin-tour.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(cabin))
  })
  await page.getByRole('button',{name:'3D',exact:true}).click()
+ await page.getByTitle('Camera views').click()
+ await expect(page.getByTitle('Move Window earlier')).toBeDisabled()
+ await page.getByTitle('Move Entrance earlier').click()
+ await expect(page.getByTitle('Move Window later')).toBeDisabled()
+ await page.getByTitle('Camera views').click()
  await page.getByRole('button',{name:'Walk',exact:true}).click()
  const play=page.getByRole('button',{name:'Play walkthrough'})
  await play.click()
@@ -46,6 +51,34 @@ test('play a saved walkthrough, cancel, then record to the final view',async({pa
  const saved=JSON.parse(fs.readFileSync((await download.path())!,'utf8')).floors[0].viewpoints.at(-1)
  expect(saved.position).toEqual(window.position)
  expect(saved.rotation[1]).toBeCloseTo(window.rotation[1])
+})
+
+test('reorder camera views on mobile, undo, redo and reload',async({page})=>{
+ test.setTimeout(60000)
+ await page.setViewportSize({width:360,height:720})
+ await page.goto('/')
+ const cabin=template('Cozy cabin')
+ cabin.floors[0].viewpoints=[entrance,window]
+ await page.getByTitle('Projects').click()
+ await page.getByLabel('Import project').setInputFiles({
+   name:'reorder.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(cabin))
+ })
+ async function showViews(){
+   await page.getByRole('button',{name:'3D',exact:true}).click()
+   await page.getByTitle('Camera views').click()
+ }
+ await showViews()
+ const first=page.locator('.views-panel .row').first()
+ await expect(page.locator('.views-panel')).toBeInViewport({ratio:.99})
+ await page.getByTitle('Move Entrance later').click()
+ await expect(first).toHaveText('Window')
+ await page.getByTitle('Undo').click()
+ await expect(first).toHaveText('Entrance')
+ await page.getByTitle('Redo').click()
+ await expect(first).toHaveText('Window')
+ await page.reload()
+ await showViews()
+ await expect(first).toHaveText('Window')
 })
 
 test('walk along a rotated wall, pass doors and stop at windows',async()=>{

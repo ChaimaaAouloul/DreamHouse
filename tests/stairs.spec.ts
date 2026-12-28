@@ -86,6 +86,7 @@ test('a shared stair opening persists in the upper plan and its 3D floor slabs',
  await page.getByLabel('Import project').setInputFiles({
    name:'stairs.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))
  })
+ await expect(page.getByLabel('Project name')).toHaveValue('Shared stairs')
  await expect(page.locator('footer')).toContainText('45 m² total')
  await page.reload()
  await page.getByLabel('Floor',{exact:true}).selectOption('1')

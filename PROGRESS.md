@@ -213,3 +213,8 @@
 ## 2026-12-28T11:01:15Z
 
 - Added a pergola and raised planter with editable dimensions and finishes. Build and two focused checks passed for rotated model bounds, clearance, placement, estimates, 3D rendering and reload. The 79-test framing run is underway after 74 of 75 passed on the previous local run.
+
+## 2026-12-28T11:05:55Z
+
+- All 79 local framing checks passed. GitHub run 52281082842 passed 80/81. The stair test could reload while the default home still showed the same 45 m² as the imported house. It now checks the project name first and passed three consecutive runs.
+- Added camera ordering controls and Walk and Orbit icons. Build and three focused checks passed, including the final recorded position after reordering, mobile undo/redo and reload. Next verify all 82 tests together.
