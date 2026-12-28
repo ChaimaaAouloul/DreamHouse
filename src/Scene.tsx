@@ -86,6 +86,21 @@ export function model(i:Item,cut?:SlabCut){
  part(0,h*.77,-d*.43,w,h*.46,d*.14,color,'round')
  }
  break}
+ case 'Armchair':
+   for(const side of [-1,1]){
+     for(const end of [-1,1])part(side*w*.39,h*.08,end*d*.38,w*.07,h*.16,d*.07,wood,'disc')
+     part(side*w*.42,h*.42,0,w*.16,h*.56,d,color,'round')
+   }
+   part(0,h*.26,0,w*.8,h*.24,d,color,'round')
+   part(0,h*.46,d*.09,w*.68,h*.18,d*.82,color,'round')
+   part(0,h*.68,-d*.4,w*.84,h*.64,d*.2,color,'round')
+   part(0,h*.72,-d*.25,w*.68,h*.41,d*.16,color,'round')
+   break
+ case 'Coffee table':
+   part(0,h*.93,0,w,h*.14,d,color,'disc')
+   part(0,h*.43,0,w*.34,h*.86,d*.34,wood,'disc')
+   part(0,h*.05,0,w*.6,h*.1,d*.6,wood,'disc')
+   break
  case 'Lounger':case 'Bed':case 'Sofa':{
  const bed=kind==='Bed'
  part(0,h*.28,0,w,h*.5,d,color,'round')

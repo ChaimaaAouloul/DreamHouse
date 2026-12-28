@@ -31,6 +31,8 @@ export const catalog:Record<string,[number,number,number,string,string,number]>=
  Door:[.95,.18,2.1,'#be9063','Wood',0],Window:[1.5,.18,1.35,'#9fd5df','Glass',0],
  Sofa:[2.4,.95,.85,'#819884','Fabric',900],Bed:[1.8,2.15,.66,'#adbfcd','Fabric',780],
  Table:[1.7,.9,.76,'#bc9167','Wood',340],Chair:[.52,.52,.88,'#dab17d','Wood',95],
+ Armchair:[.94,.92,.87,'#b57155','Fabric',390],
+ 'Coffee table':[1.12,.74,.4,'#e4d8c4','Marble',220],
  Rug:[2.8,2,.02,'#cc8669','Fabric',155],Plant:[.57,.57,1.1,'#558769','Stone',45],
  Stairs:[1.1,3.4,2.8,'#bd946e','Wood',0],Balcony:[4,1.6,1,'#a99888','Stone',0],
  'Gable roof':[7.5,5.5,1.6,'#914c3c','Tile',0],'Flat roof':[7,5,.2,'#c9bdb1','Concrete',0],
@@ -126,7 +128,7 @@ export function solids(edge:Item,items:Item[]){
 }
 export const categories:Record<string,string[]>={
  Build:['Room','Wall','Door','Window','Stairs','Balcony','Gable roof','Flat roof'],
- Furniture:['Sofa','Chair','Bed','Desk','Table','Bench','Wardrobe','Bookshelf'],
+ Furniture:['Sofa','Chair','Bed','Desk','Table','Bench','Wardrobe','Bookshelf','Armchair','Coffee table'],
  Kitchen:['Counter','Fridge','Oven','Sink','Kitchen island','Dishwasher','Bar stool'],
  Bath:['Bath','Shower','Toilet','Mirror'],
  Decor:['Plant','Lamp','Painting','Curtains','Vase','Rug'],

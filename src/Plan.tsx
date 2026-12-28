@@ -58,6 +58,15 @@ export const Symbol2D=memo(function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  case 'Kitchen island':return <>{base}{rect(.03*w,.06*d,.94*w,.88*d,'none')}</>
  case 'Dishwasher':return <>{base}{rect(.14*w,.88*d,.72*w,.07*d,'#505353')}</>
  case 'Chair':return <>{base}{rect(.03*w,.02*d,.94*w,.14*d,'#a57a50')}</>
+ case 'Armchair':return <>
+   {rect(0,0,w,d,color,.12)}
+   {rect(.16*w,.2*d,.68*w,.8*d,'#ffffff33',.08)}
+   {rect(.11*w,.05*d,.78*w,.24*d,color,.08)}
+ </>
+ case 'Coffee table':return <>
+   <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
+   <ellipse cx={w/2} cy={d/2} rx={w*.45} ry={d*.45} fill="none"/>
+ </>
  case 'Bar stool':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
  case 'Stairs':return <>{base}{Array.from({length:14},(_,n)=><path key={n} d={'M0 '+n*d/14+'h'+w}/>)}</>
  case 'Pool':case 'Sink':case 'Bath':return <>{base}{rect(w*.07,d*.07,w*.86,d*.86,'#8bcdd6')}</>
