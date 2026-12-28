@@ -151,3 +151,8 @@
 
 - Cost estimates passed all 55 local checks and GitHub Actions run 52198791928.
 - Added wall length labels to the zoom controls. Shared segments are labeled once and angled text stays upright. SVG and PNG exports retain the toggle and omit draft outlines, temporary measurements and selection handles. Build and focused tests passed on Chromium, WebKit and Firefox.
+
+## 2026-12-28T01:05:31Z
+
+- Wall dimensions passed 58 local tests and GitHub Actions run 52199176504. Pages deployment is still skipped.
+- Room labels and the initial Walk camera now use a point inside the actual room footprint and outside stair holes. Walk accounts for room rotation and low ceilings. Verified the production build, stairwell fallback and saved initial camera pose in a rotated U-shaped room.

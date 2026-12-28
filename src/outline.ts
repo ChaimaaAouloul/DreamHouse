@@ -41,3 +41,52 @@ export function contains(points:Point[],p:Point){
 export function boundariesIntersect(a:Point[],b:Point[]){
  return a.some((p,i)=>b.some((q,j)=>crosses(p,a[(i+1)%a.length],q,b[(j+1)%b.length])))
 }
+
+// Coordinates are local to the room. Preserve the preferred spot on simple
+// footprints, then sample the interior spans between successive vertex heights.
+export function floorPoint(perimeter:Point[],holes:Point[][],preferred:Point){
+  const rings=[perimeter,...holes]
+  function clearance(point:Point){
+    let nearest=Infinity
+    for(const ring of rings){
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length]
+        const dx=b.x-a.x,dy=b.y-a.y
+        const lengthSquared=dx*dx+dy*dy
+        if(!lengthSquared)continue
+        const projection=((point.x-a.x)*dx+(point.y-a.y)*dy)/lengthSquared
+        const t=Math.min(1,Math.max(0,projection))
+        nearest=Math.min(nearest,Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy))
+      }
+    }
+    return nearest
+  }
+
+  let best=preferred
+  let distance=contains(perimeter,preferred)&&!holes.some(hole=>contains(hole,preferred))
+    ? clearance(preferred) : -1
+  if(distance>=.35)return best
+  const levels=[...new Set(rings.flat().map(p=>p.y))].sort((a,b)=>a-b)
+  for(let n=1;n<levels.length;n++){
+    const y=(levels[n]+levels[n-1])/2
+    const crossings:number[]=[]
+    for(const ring of rings){
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length]
+        if((a.y>y)!==(b.y>y))crossings.push(a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y))
+      }
+    }
+    crossings.sort((a,b)=>a-b)
+    for(let j=1;j<crossings.length;j+=2){
+      const left=crossings[j-1],right=crossings[j]
+      if((right-left)/2<=distance)continue
+      const candidate={x:(right+left)/2,y}
+      const score=clearance(candidate)
+      if(score>distance){
+        best=candidate
+        distance=score
+      }
+    }
+  }
+  return best
+}

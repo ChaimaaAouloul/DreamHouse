@@ -1,9 +1,10 @@
+import {floorPoint} from './outline'
 import {wallRuns} from './walls'
 import {stairwells,usableArea} from './stairwells'
 import {useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind} from './placement'
 import {Minus,Plus,Scan,MoveHorizontal} from 'lucide-react'
-import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,insideRoom,world,roofs,opening,round,create,attach,resolve} from './model'
+import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
 export function Symbol2D({i,below}:{i:Item;below?:Floor}){
@@ -12,13 +13,10 @@ export function Symbol2D({i,below}:{i:Item;below?:Floor}){
  const base=rect(0,0,w,d,color,.015)
  const corners=profile(i)
  const polygon=(corners:Point[])=>corners.map(p=>[p.x+w/2,p.y+d/2].join(',')).join(' ')
- const center=insideRoom(i,i)?{x:0,y:0}:corners.reduce((best,p)=>{
- const mid={x:p.x*.8,y:p.y*.8}
- return insideRoom(world(mid,i),i)?mid:best
- },{x:0,y:0})
  switch(kind){
  case 'Room':{
  const holes=stairwells(i,below)
+ const center=floorPoint(corners,holes,{x:0,y:i.outline?0:d/2-.85})
  const slab=[corners,...holes].map(points=>'M'+polygon(points)+'Z').join(' ')
  const patterned=['Wood','Tile','Marble','Fabric','Glass','Concrete','Stone','Metal'].includes(i.material)
  return <>
@@ -26,7 +24,7 @@ export function Symbol2D({i,below}:{i:Item;below?:Floor}){
  <path d={slab} fillRule="evenodd" stroke="none" fill={patterned?'url(#'+i.material+')':'none'}/>
  <polygon points={polygon(corners)} fill="none" stroke="#37423f" strokeWidth={i.thickness}/>
  {holes.map((hole,index)=><polygon key={index} aria-label="Stairwell" points={polygon(hole)} strokeDasharray=".12 .06" strokeWidth=".04" fill="none"/>)}
- <text x={w/2+center.x} y={i.outline?d/2+center.y:d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(usableArea(i,holes))} m²</tspan></text>
+ <text x={w/2+center.x} y={d/2+center.y} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(usableArea(i,holes))} m²</tspan></text>
  </>
  }
  case 'Oven':return <>

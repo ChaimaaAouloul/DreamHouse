@@ -1,3 +1,4 @@
+import {floorPoint} from './outline'
 import {walkPose} from './walkthrough'
 import {cutaway} from './walls'
 import {stairwells} from './stairwells'
@@ -8,7 +9,7 @@ import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
+import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,world,resolve,opening,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
@@ -350,8 +351,10 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  controls.update()
  if(walk){
  const room=items.find(i=>i.kind==='Room')
- camera.position.set(room?.x??box.x,base+1.6,room?room.y+room.d*.32:box.y)
- camera.rotation.set(-.13,0,0,'YXZ')
+ const start=room?world(floorPoint(profile(room),stairwells(room,current.current.floors[floor-1]),{x:0,y:room.d*.32}),room):box
+ const eyeHeight=Math.min(1.6,current.current.floors[floor].height*.85)
+ camera.position.set(start.x,base+eyeHeight,start.y)
+ camera.rotation.set(-.13,-rad(room?.angle??0),0,'YXZ')
  }
  invalidate.current()
  }
