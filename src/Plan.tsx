@@ -28,6 +28,17 @@ export function Symbol2D({i,below}:{i:Item;below?:Floor}){
  <text x={w/2+center.x} y={i.outline?d/2+center.y:d-.85} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(usableArea(i,holes))} m²</tspan></text>
  </>
  }
+ case 'Oven':return <>
+ {base}
+ {rect(w*.04,d*.04,w*.92,d*.86,'#34393c')}
+ {[.27,.73].flatMap(x=>[.25,.68].map(y=>
+ <ellipse key={x+'-'+y} cx={x*w} cy={y*d} rx={w*.15} ry={d*.15} fill="none" stroke="#c9cccd" strokeWidth={Math.min(w,d)*.025}/>
+ ))}
+ </>
+ case 'Kitchen island':return <>{base}{rect(.03*w,.06*d,.94*w,.88*d,'none')}</>
+ case 'Dishwasher':return <>{base}{rect(.14*w,.88*d,.72*w,.07*d,'#505353')}</>
+ case 'Chair':return <>{base}{rect(.03*w,.02*d,.94*w,.14*d,'#a57a50')}</>
+ case 'Bar stool':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
  case 'Stairs':return <>{base}{Array.from({length:14},(_,n)=><path key={n} d={'M0 '+n*d/14+'h'+w}/>)}</>
  case 'Pool':case 'Sink':case 'Bath':return <>{base}{rect(w*.07,d*.07,w*.86,d*.86,'#8bcdd6')}</>
  case 'Lamp':case 'Lantern':case 'Vase':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
@@ -35,7 +46,7 @@ export function Symbol2D({i,below}:{i:Item;below?:Floor}){
  case 'Window':return <>{base}{rect(0,d*.33,w,d*.34,'white',0)}</>
  case 'Door':return <><rect width={w} height={d} fill="white" stroke="none"/><path d={'M0 0v'+w+' A'+w+' '+w+' 0 0 0 '+w+' 0'} fill="none"/></>
  case 'Rug':return <>{base}{rect(w*.05,d*.06,w*.9,d*.88,'none')}</>
- case 'Sofa':case 'Bed':case 'Chair':return <>{base}{rect(.06*w,.09*d,w*.88,d*.78,'#ffffff45')}{[0,1].map(n=><rect key={n} x={w*(.09+.42*n)} y={.07*d} width={.4*w} height={d*.25} rx=".05" fill="#ffffff77"/>)}</>
+ case 'Sofa':case 'Bed':return <>{base}{rect(.06*w,.09*d,w*.88,d*.78,'#ffffff45')}{[0,1].map(n=><rect key={n} x={w*(.09+.42*n)} y={.07*d} width={.4*w} height={d*.25} rx=".05" fill="#ffffff77"/>)}</>
  case 'Plant':case 'Tree':return <>{Array.from({length:9},(_,n)=><ellipse key={n} cx={w/2} cy={d*.28} rx={w*.14} ry={d*.28} fill={color} transform={'rotate('+n*40+' '+w/2+' '+d/2+')'}/>)}</>
  default:return base
  }

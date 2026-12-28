@@ -12,7 +12,7 @@ import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,r
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
-function model(i:Item,below?:Project['floors'][number]){
+export function model(i:Item,below?:Project['floors'][number]){
  const group=new T.Group()
  const {w,d,h,color,kind}=i
  group.position.set(i.x,i.elevation,i.y)
@@ -24,9 +24,16 @@ function model(i:Item,below?:Project['floors'][number]){
  return map
  }
  function part(x:number,y:number,z:number,width:number,height:number,depth:number,tint=color,shape='box'){
- const geometry=shape==='round'?new RoundedBoxGeometry(width,height,depth,2,.055):shape==='leaf'?new T.SphereGeometry(1,12,10):new T.BoxGeometry(width,height,depth)
+ let geometry:T.BufferGeometry
+ switch(shape){
+ case 'round':geometry=new RoundedBoxGeometry(width,height,depth,2,.055);break
+ case 'leaf':geometry=new T.SphereGeometry(1,12,10);break
+ case 'disc':geometry=new T.CylinderGeometry(.5,.5,1,24);break
+ default:geometry=new T.BoxGeometry(width,height,depth)
+ }
  const glass=i.material==='Glass'&&tint===color
  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:tint,map:tint===color?surface():null,metalness:i.material==="Metal"?.55:0,roughness:i.material==="Marble"?.18:.65,transparent:glass,opacity:glass?.38:1}))
+ if(shape==='disc')mesh.scale.set(width,height,depth)
  if(shape==='leaf')mesh.scale.set(width/2,height/2,depth/2)
  mesh.position.set(x,y,z)
  mesh.castShadow=!glass
@@ -59,7 +66,21 @@ function model(i:Item,below?:Project['floors'][number]){
  part(-w*.5,h/2,w/2,.055,h,w)
  part(-w*.45,h*.48,w*.88,.12,.05,.05,'#493b2d')
  break
- case 'Lounger':case 'Bed':case 'Sofa':case 'Chair':{
+ case 'Chair':case 'Bar stool':{
+ const stool=kind==='Bar stool'
+ const seat=stool ? .88 : .45
+ for(const x of [-.32,.32])for(const z of [-.32,.32]){
+ part(x*w,seat*h/2,z*d,w*.09,seat*h,d*.09,wood)
+ }
+ if(stool){
+ part(0,h*.94,0,w,h*.12,d,color,'disc')
+ part(0,h*.3,d*.32,w*.64,h*.045,d*.08,wood)
+ }else{
+ part(0,h*.49,0,w,h*.1,d,color,'round')
+ part(0,h*.77,-d*.43,w,h*.46,d*.14,color,'round')
+ }
+ break}
+ case 'Lounger':case 'Bed':case 'Sofa':{
  const bed=kind==='Bed'
  part(0,h*.28,0,w,h*.5,d,color,'round')
  part(0,h*.61,-d*.42,w,h*.78,d*.16,color,'round')
@@ -102,10 +123,33 @@ function model(i:Item,below?:Project['floors'][number]){
  part(0,h*.5,-d*.32,w,h,d*.33,color,'round')
  part(0,h*.3,d*.1,w,h*.6,d*.76,color,'leaf')
  break
- case 'Wardrobe':case 'Fridge':case 'Oven':case 'Counter':
+ case 'Kitchen island':
+ part(0,h*.06,-d*.1,w*.87,h*.12,d*.63,'#584636')
+ part(0,h*.52,-d*.1,w*.94,h*.8,d*.72,wood)
+ for(const x of [-.31,0,.31]){
+ part(x*w,h*.52,-d*.47,w*.3,h*.77,d*.02,'#c49b71')
+ part(x*w,h*.81,-d*.49,w*.1,h*.025,d*.02,'#423f38')
+ }
+ part(0,h*.96,0,w,h*.08,d)
+ break
+ case 'Dishwasher':case 'Oven':{
+ const oven=kind==='Oven'
+ const bodyHeight=oven?h*.96:h
+ part(0,bodyHeight/2,-d*.04,w,bodyHeight,d*.92)
+ part(0,h*.87,d*.435,w*.96,h*.12,d*.03,'#33383b')
+ part(0,h*.75,d*.46,w*.72,h*.045,d*.08,'#555e63')
+ if(oven){
+ part(0,h*.4,d*.43,w*.84,h*.54,d*.02,'#252a2e')
+ part(0,h*.97,0,w*.96,h*.02,d*.96,'#353b3e')
+ for(const x of [-.23,.23])for(const z of [-.23,.23]){
+ part(w*x,h*.99,d*z,w*.3,h*.02,d*.3,'#656c70','disc')
+ }
+ }
+ break}
+ case 'Wardrobe':case 'Fridge':case 'Counter':
  part(0,h/2,0,w,h,d)
  for(const s of [-1,1]){
- part(s*w*.25,h*.5,d*.5,w*.48,h*.94,.025,kind==='Oven'?'#282c34':color)
+ part(s*w*.25,h*.5,d*.5,w*.48,h*.94,.025,color)
  part(s*w*.058,h*.55,d*.54,.025,h*.22,.035,'#505353')
  }
  if(kind==='Counter')part(0,h,0,w,.05,d,'#f3ede7')

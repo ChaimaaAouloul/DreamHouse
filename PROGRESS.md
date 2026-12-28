@@ -136,3 +136,8 @@
 
 - Resumed after a gap in pushes from December 27 at 18:06 UTC. Verified origin/main at 8924efc and successful GitHub Actions run 52149815873. The Pages API still reports disabled and the public site returns HTTP 404.
 - Next work covers more detailed furniture and cross-browser corner editing.
+
+## 2026-12-28T00:55:06Z
+
+- Added an island with cupboard fronts and a seating overhang, a bar stool and a dishwasher. Reworked chair and oven shapes and floor-plan symbols.
+- Production build passed. Verified rotated model bounds, elevation, backup round trips, catalog placement, estimated cost, 3D startup and reload. The numeric corner test passed across Chromium, Firefox and WebKit.

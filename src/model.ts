@@ -34,6 +34,8 @@ export const catalog:Record<string,[number,number,number,string,string,number]>=
  'Gable roof':[7.5,5.5,1.6,'#914c3c','Tile',0],'Flat roof':[7,5,.2,'#c9bdb1','Concrete',0],
  Desk:[1.35,.72,.75,'#b79477','Wood',285],Wardrobe:[1.8,.6,2.1,'#c6ae93','Wood',640],
  Bookshelf:[1.3,.36,1.9,'#a07d5c','Wood',190],Bench:[1.5,.48,.48,'#976844','Wood',110],
+ 'Kitchen island':[2,.98,.92,'#e9dfd1','Marble',1150],Dishwasher:[.6,.6,.85,'#b6c1c4','Metal',470],
+ 'Bar stool':[.42,.42,.66,'#bf865d','Wood',95],
  Counter:[1.8,.65,.9,'#d6d1c6','Marble',490],Fridge:[.8,.7,1.9,'#c4ccce','Metal',820],
  Oven:[.65,.65,.91,'#525b5d','Metal',630],Sink:[.92,.62,.9,'#d9e4e7','Metal',215],
  Bath:[1.8,.82,.59,'#f2f5f5','Tile',599],Toilet:[.48,.75,.82,'#f9fcff','Tile',220],
@@ -120,7 +122,7 @@ export function solids(edge:Item,items:Item[]){
 export const categories:Record<string,string[]>={
  Build:['Room','Wall','Door','Window','Stairs','Balcony','Gable roof','Flat roof'],
  Furniture:['Sofa','Chair','Bed','Desk','Table','Bench','Wardrobe','Bookshelf'],
- Kitchen:['Counter','Fridge','Oven','Sink'],
+ Kitchen:['Counter','Fridge','Oven','Sink','Kitchen island','Dishwasher','Bar stool'],
  Bath:['Bath','Shower','Toilet','Mirror'],
  Decor:['Plant','Lamp','Painting','Curtains','Vase','Rug'],
  Outdoors:['Garden','Pool','Terrace','Garage','Fence','Path','Tree','Lounger','Lantern']
