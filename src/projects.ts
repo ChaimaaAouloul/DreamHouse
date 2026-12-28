@@ -187,10 +187,13 @@ export function download(blob:Blob,name:string){
 export function planSvg(source:SVGSVGElement,items:Item[],includeNames=false){
  const svg=source.cloneNode(true) as SVGSVGElement
  const b=bounds(resolve(items)),w=Math.max(4,b.w+2),d=Math.max(4,b.d+2)
- svg.setAttribute('viewBox',[b.x-w/2,b.y-d/2,w,d].join(' '))
- const scale=1600/Math.max(w,d)
+ const left=b.x-w/2,top=b.y-d/2
+ const legendHeight=items.length?Math.max(.5,Math.max(w,d)*.046):0
+ const height=d+legendHeight
+ svg.setAttribute('viewBox',[left,top,w,height].join(' '))
+ const scale=1600/Math.max(w,height)
  svg.setAttribute('width',String(Math.max(1,Math.round(w*scale))))
- svg.setAttribute('height',String(Math.max(1,Math.round(d*scale))))
+ svg.setAttribute('height',String(Math.max(1,Math.round(height*scale))))
  if(!includeNames){
    svg.querySelectorAll('[data-name]').forEach(node=>node.setAttribute('data-name',node.getAttribute('data-kind')??''))
    svg.querySelectorAll('.room-label').forEach(label=>{
@@ -204,6 +207,29 @@ export function planSvg(source:SVGSVGElement,items:Item[],includeNames=false){
  svg.setAttribute('xmlns','http://www.w3.org/2000/svg')
  svg.querySelectorAll('.selection,.editing-guides').forEach(el=>el.remove())
  svg.querySelector('rect[fill="url(#grid)"]')?.remove()
+ if(legendHeight){
+   const target=w/4
+   const step=10**Math.floor(Math.log10(target))
+   const length=(target>=5*step?5:target>=2*step?2:1)*step
+   const inset=Math.min(.6,w*.06)
+   const y=top+d+legendHeight*.38
+   const font=Math.min(legendHeight*.31,w*.095)
+   const tick=font*.3
+   const group=document.createElementNS(svg.namespaceURI,'g')
+   group.setAttribute('class','scale-bar')
+   group.setAttribute('transform',`translate(${left+inset} ${y})`)
+   const line=document.createElementNS(svg.namespaceURI,'path')
+   line.setAttribute('d',`M0 ${-tick}v${2*tick} M0 0h${length} m0 ${-tick}v${2*tick}`)
+   line.setAttribute('stroke','#253d34')
+   line.setAttribute('stroke-width',String(font*.1))
+   const label=document.createElementNS(svg.namespaceURI,'text')
+   label.setAttribute('y',String(font*1.3))
+   label.setAttribute('font-size',String(font))
+   label.setAttribute('fill','#253d34')
+   label.textContent=length+' m'
+   group.append(line,label)
+   svg.append(group)
+ }
  return new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'})
 }
 export async function raster(blob:Blob){

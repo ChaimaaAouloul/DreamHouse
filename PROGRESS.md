@@ -268,3 +268,8 @@
 
 - All 115 lighting checks passed locally under Xvfb. GitHub Actions verified the lounge release in run 52386495634 and skipped deployment.
 - Added a choice to hide or include custom names in SVG and PNG exports. The default uses generic room labels and filenames, including for both frames of Before & After. Local plans and JSON backups retain their original names. Build and seven focused checks passed for SVG, mixed-view comparison and Story exports across Chromium, Firefox and WebKit. Next run the combined suite.
+
+## 2026-12-28T23:53:28Z
+
+- Resumed after a gap in pushes from 21:17 UTC to 23:53 UTC. Verified origin/main at dc96800 and successful Actions run 52387515745. Pages remains disabled and the public URL returns 404.
+- Added a metric scale bar to exported floor plans. The build passed. Overlapping suites hit four Chromium timeouts on the furniture build and a Story timeout on the scale build. The Story download and all three browser scale checks passed on their own. Next run the combined suite without competing test processes.

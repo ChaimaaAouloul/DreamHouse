@@ -1,6 +1,6 @@
 import {defineConfig} from '@playwright/test'
 
-const crossBrowser = /draw room and wall|mobile catalog|challenge progress|copy and reorder|modal focus|keyboard precision|recover the active|build a room and wall by keyboard|edit room corners by keyboard|dimension shared walls|snap endpoints|mobile object search|wheel zoom|clipboard unavailable|move a room|trace the floor below|isolat|compact 3D|duplicate with openings|choose a light tone|hide names in image/
+const crossBrowser = /draw room and wall|mobile catalog|challenge progress|copy and reorder|modal focus|keyboard precision|recover the active|build a room and wall by keyboard|edit room corners by keyboard|dimension shared walls|snap endpoints|mobile object search|wheel zoom|clipboard unavailable|move a room|trace the floor below|isolat|compact 3D|duplicate with openings|choose a light tone|hide names in image|export a scale bar/
 
 export default defineConfig({
   testDir: 'tests',
