@@ -166,3 +166,8 @@
 
 - Resumed after an interruption. Last push at 01:08 UTC was ed30f39, verified locally with 62 tests and by GitHub Actions run 52200034749. Pages remains disabled and the site returned HTTP 404.
 - The material texture reuse test passed. Library search and pagination built, but the new sort label collided with the project name locator. Next step is to disambiguate the controls and rerun the library tests.
+
+## 2026-12-28T05:54:34Z
+
+- Added searchable, sortable project pages with 12 previews per page. Only the Projects dialog reads the library. Disambiguated alphabetical sorting from the editor's project name field.
+- Reused one generated pattern per textured finish while preserving object-specific scale. Production build and all six focused checks passed, including search, paging, duplication, repeated furniture, and recovery in three browsers.

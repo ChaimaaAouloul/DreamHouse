@@ -1,6 +1,9 @@
 import * as T from 'three'
-export function texture(material:string,w:number,d:number){
- if(['Glass','Metal','Paint'].includes(material))return null
+const patterns=new Map<string,T.CanvasTexture>()
+
+function pattern(material:string){
+ const existing=patterns.get(material)
+ if(existing)return existing
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=128
  const ctx=canvas.getContext('2d')!
@@ -24,6 +27,14 @@ export function texture(material:string,w:number,d:number){
  const map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace
  map.wrapS=map.wrapT=T.RepeatWrapping
+ patterns.set(material,map)
+ return map
+}
+
+export function texture(material:string,w:number,d:number){
+ if(['Glass','Metal','Paint'].includes(material))return null
+ // The clones share one pixel source. Each object still controls its UV scale.
+ const map=pattern(material).clone()
  map.repeat.set(Math.max(.5,w/2),Math.max(.5,d/2))
  return map
 }

@@ -485,3 +485,62 @@ test('dimension shared walls and export the labeled plan without editing guides'
  const plain=await planImage()
  expect(labeled.equals(plain)).toBe(false)
 })
+
+test('repeated furnishings share one canvas pattern per finish',async({page})=>{
+ await page.addInitScript(()=>{
+   const original=HTMLCanvasElement.prototype.getContext
+   let count=0
+   Object.defineProperty(window,'texturePatternCount',{get:()=>count})
+   HTMLCanvasElement.prototype.getContext=function(type:string,...args:unknown[]){
+     if(type==='2d'&&this.width===128&&this.height===128)count++
+     return Reflect.apply(original,this,[type,...args])
+   } as typeof original
+ })
+ await start(page,'Empty project')
+ await button(page,'Sofa').click()
+ await page.getByLabel('X',{exact:true}).fill('-2')
+ await page.getByLabel('X',{exact:true}).press('Enter')
+ await button(page,'Sofa').click()
+ await page.getByLabel('Width',{exact:true}).fill('3.2')
+ await page.getByLabel('Width',{exact:true}).press('Enter')
+ await button(page,'3D').click()
+ await expect(page.locator('.scene canvas')).toBeVisible({timeout:15000})
+ await expect.poll(async()=>page.evaluate(()=>Reflect.get(window,'texturePatternCount'))).toBe(2)
+ await page.getByLabel('Width',{exact:true}).fill('4.2')
+ await page.getByLabel('Width',{exact:true}).press('Enter')
+ await button(page,'2D').click()
+ await button(page,'3D').click()
+ await expect(page.locator('.scene canvas')).toBeVisible({timeout:15000})
+ await expect.poll(async()=>page.evaluate(()=>Reflect.get(window,'texturePatternCount'))).toBe(2)
+})
+
+test('search and page through saved projects by name',async({page})=>{
+ test.setTimeout(60000)
+ await start(page,'Empty project')
+ for(let n=12;n>=1;n--){
+   const name='Loft '+String(n).padStart(2,'0')
+   await page.getByTitle('Projects').click()
+   await page.getByLabel('Import project').setInputFiles({
+     name:'loft.json',mimeType:'application/json',
+     buffer:Buffer.from(JSON.stringify({name,floors:[{name:'Ground',height:3,items:[]}]}))
+   })
+   await expect(page.getByLabel('Project name')).toHaveValue(name)
+ }
+ await page.getByTitle('Projects').click()
+ const library=page.getByRole('dialog')
+ await expect(library.locator('li')).toHaveCount(12)
+ await expect(library).toContainText('Page 1 of 2')
+ await button(page,'Next').click()
+ await expect(library.locator('li').filter({hasText:'Empty project'})).toBeVisible()
+ await page.getByLabel('Sort by').selectOption('name')
+ await expect(library.locator('li').first()).toContainText('Empty project')
+ const search=page.getByRole('searchbox',{name:'Search projects'})
+ await search.fill('LOFT 12')
+ await expect(library.locator('li')).toHaveCount(1)
+ await expect(library.locator('li')).toContainText('Loft 12')
+ await search.fill('unknown')
+ await expect(library).toContainText('No projects match your search.')
+ await search.fill('loft 12')
+ await button(page,'Loft 12').click()
+ await expect(page.getByLabel('Project name')).toHaveValue('Loft 12')
+})

@@ -8,6 +8,8 @@ import {template,templates,challenges} from './templates'
 import {projects,write,erase,parse,maxBackupBytes,download,link,planSvg,raster,imageBlob,social,type Saved} from './projects'
 
 export type Frame={image:CanvasImageSource;w:number;h:number}
+const pageSize=12
+const projectName=(project:Project)=>project.name||'Untitled design'
 type Props={mode:string;close:()=>void;current:Project;items:Item[];id:string;open:(id:string,p:Project)=>void;before?:Frame;capture:()=>Promise<Frame>}
 export default function Library({mode,close,current,id,open,items,before,capture}:Props){
  const closeButton=useRef<HTMLButtonElement>(null)
@@ -22,7 +24,15 @@ export default function Library({mode,close,current,id,open,items,before,capture
  if(opener instanceof HTMLElement)opener.focus()
  }
  },[])
- const [saved,setSaved]=useState<Saved[]>([])
+ const [saved,setSaved]=useState<Saved[]>()
+ const [search,setSearch]=useState('')
+ const [sort,setSort]=useState('recent')
+ const [page,setPage]=useState(0)
+ const query=search.trim().toLocaleLowerCase()
+ const matches=saved?.filter(({project})=>projectName(project).toLocaleLowerCase().includes(query))??[]
+ if(sort==='name')matches.sort((a,b)=>projectName(a.project).localeCompare(projectName(b.project)))
+ const lastPage=Math.max(0,Math.ceil(matches.length/pageSize)-1)
+ const visiblePage=Math.min(page,lastPage)
  const [notice,setNotice]=useState('')
  const [format,setFormat]=useState('Landscape')
  const err=(e:unknown)=>setNotice(e instanceof Error?e.message:'Could not complete action')
@@ -32,7 +42,9 @@ export default function Library({mode,close,current,id,open,items,before,capture
  setRecoveryOnly(result.recoveryOnly)
  }).catch(err)
  const filename=current.name.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')||'DreamHouse'
- useEffect(()=>{refresh()},[])
+ useEffect(()=>{
+ if(mode==='Projects')refresh()
+ },[mode])
  function start(name:string){open(uid(),template(name));close()}
  async function load(e:ChangeEvent<HTMLInputElement>){
  try{
@@ -67,12 +79,26 @@ export default function Library({mode,close,current,id,open,items,before,capture
  {mode==='Projects'&&<>
  <label className="file"><Upload/> Import project<input type="file" accept=".json,application/json" onChange={load}/></label>
  {recoveryOnly&&<p role="status">Project database unavailable. Only recovery copies are shown. Back up your work as JSON.</p>}
- <ul className="saved">{saved.map(({id:key,project,modified})=><li key={key}>
- <button onClick={()=>{open(key,project);close()}}><Thumbnail name={project.name} project={project}/>{project.name||'Untitled design'}{key===id&&' · Open'}</button>
+ <div className="fields project-filters">
+ <label>Search projects<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/></label>
+ <label>Sort by<select value={sort} onChange={e=>{setSort(e.target.value);setPage(0)}}>
+ <option value="recent">Most recent</option>
+ <option value="name">Name (A–Z)</option>
+ </select></label>
+ </div>
+ {!saved&&!notice&&<p role="status">Loading saved projects…</p>}
+ {saved&&matches.length===0&&<p>{query?'No projects match your search.':'No saved projects in this browser.'}</p>}
+ <ul className="saved">{matches.slice(visiblePage*pageSize,(visiblePage+1)*pageSize).map(({id:key,project,modified})=><li key={key}>
+ <button onClick={()=>{open(key,project);close()}}><Thumbnail name={project.name} project={project}/>{projectName(project)}{key===id&&' · Open'}</button>
  <small>{new Date(modified).toLocaleDateString()}</small>
  <button title="Duplicate project" onClick={()=>write(uid(),{...project,name:(project.name.slice(0,110)||'Untitled')+' copy'}).then(refresh).catch(err)}><Copy/></button>
  <button title="Delete project" disabled={key===id||recoveryOnly} onClick={()=>{if(confirm('Delete this design from this browser?'))erase(key).then(refresh).catch(err)}}><Trash2/></button>
  </li>)}</ul>
+ {lastPage>0&&<nav className="row" aria-label="Project pages">
+ <button disabled={visiblePage===0} onClick={()=>setPage(visiblePage-1)}>Previous</button>
+ <span aria-live="polite">Page {visiblePage+1} of {lastPage+1}</span>
+ <button disabled={visiblePage===lastPage} onClick={()=>setPage(visiblePage+1)}>Next</button>
+ </nav>}
  </>}
  {mode==='Export & Share'&&<div className="share-tools">
  <p>Links share the layout and finishes with anyone who opens them. Links remove custom names and use catalog prices.</p>
