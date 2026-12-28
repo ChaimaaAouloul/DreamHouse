@@ -103,6 +103,30 @@ export function model(i:Item,cut?:SlabCut){
  part(0,h,d/2,w,.07,.07)
  for(let n=0;n<=10;n++)part(w*(n/10-.5),h/2,d/2,.04,h,.04)
  break
+ case 'Pergola':{
+ const post=Math.min(.15,w*.1,d*.1)
+ const beam=Math.min(.16,h*.1)
+ const postHeight=h-2*beam
+ for(const side of [-1,1]){
+   const z=side*(d/2-post)
+   for(const end of [-1,1]){
+     part(end*(w/2-post),postHeight/2,z,post,postHeight,post)
+   }
+   part(0,postHeight+beam/2,z,w,beam,post)
+ }
+ for(let n=0;n<11;n++)part((n-5)*w/11,h-beam/2,0,post*.65,beam,d)
+ break
+ }
+ case 'Planter':{
+ const rim=Math.min(w,d)*.08
+ part(0,h*.26,0,w,h*.52,d)
+ part(0,h*.53,0,w-2*rim,h*.02,d-2*rim,'#574030')
+ for(let n=0;n<5;n++){
+   const height=n%2?.34:.48
+   part((n-2)*w*.19,h*(.52+height/2),0,w*.23,h*height,d*.78,n%2?'#719457':'#446b46','leaf')
+ }
+ break
+ }
  case 'Garage':
  for(const s of [-1,1])part(w*s*.5,h/2,0,.14,h,d)
  part(0,h/2,-d/2,w,h,.12);part(0,h,0,w,.14,d)

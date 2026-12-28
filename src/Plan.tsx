@@ -31,6 +31,23 @@ export const Symbol2D=memo(function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  <text x={w/2+center.x} y={d/2+center.y} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(usableArea(i,holes))} m²</tspan></text>
  </>
  }
+ case 'Pergola':{
+   const post=Math.min(.15,w*.1,d*.1)
+   return <>
+     {rect(0,post/2,w,post,color,0)}
+     {rect(0,d-post*1.5,w,post,color,0)}
+     {Array.from({length:11},(_,n)=>
+       <rect key={n} x={(n+.5)*w/11-post*.325} width={post*.65} height={d} fill={color}/>
+     )}
+   </>
+ }
+ case 'Planter':return <>
+   {base}
+   {rect(.04*w,.08*d,.92*w,.84*d,'#574030')}
+   {Array.from({length:5},(_,n)=>
+     <ellipse key={n} cx={(.12+n*.19)*w} cy={d/2} rx={w*.115} ry={d*.39} fill={n%2?'#719457':'#446b46'}/>
+   )}
+ </>
  case 'Oven':return <>
  {base}
  {rect(w*.04,d*.04,w*.92,d*.86,'#34393c')}

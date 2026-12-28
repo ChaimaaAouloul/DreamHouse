@@ -47,6 +47,8 @@ export const catalog:Record<string,[number,number,number,string,string,number]>=
  Fence:[4,.12,1.15,'#966445','Wood',0],Path:[1.2,4,.035,'#b5b3a5','Stone',0],
  Tree:[2.3,2.3,3.8,'#557e4d','Wood',160],Lounger:[.76,2,.48,'#efe6ce','Fabric',170],
  Lantern:[.22,.22,.85,'#ffd280','Metal',60],
+ Pergola:[3.6,3,2.6,'#ae8056','Wood',850],
+ Planter:[1.5,.55,.85,'#b56c51','Stone',95],
 }
 export function create(kind:string,x:number,y:number,props:Partial<Item>={}):Item{
  const [w,d,h,color,material,cost]=catalog[kind]
@@ -126,7 +128,7 @@ export const categories:Record<string,string[]>={
  Kitchen:['Counter','Fridge','Oven','Sink','Kitchen island','Dishwasher','Bar stool'],
  Bath:['Bath','Shower','Toilet','Mirror'],
  Decor:['Plant','Lamp','Painting','Curtains','Vase','Rug'],
- Outdoors:['Garden','Pool','Terrace','Garage','Fence','Path','Tree','Lounger','Lantern']
+ Outdoors:['Garden','Pool','Terrace','Pergola','Garage','Fence','Path','Tree','Planter','Lounger','Lantern']
 }
 export const roofs=['Gable roof','Flat roof']
 export function bounds(items:Item[]){

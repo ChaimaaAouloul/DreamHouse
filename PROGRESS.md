@@ -209,3 +209,7 @@
 ## 2026-12-28T10:59:34Z
 
 - Frame selection centers a plan or Orbit camera on the selected object. Build and four focused checks passed. WebKit reported zero intersection for the SVG group, so the mobile checks measure the rendered rectangle against the plan in all three browsers. Chromium checked split walls, reset, deletion and reselection. The previous local walkthrough recording exceeded 30 seconds. Increased its limit to 60 seconds for the next full run. GitHub Actions verified 552157a in run 52279925208. Pages remains disabled and the site returns 404.
+
+## 2026-12-28T11:01:15Z
+
+- Added a pergola and raised planter with editable dimensions and finishes. Build and two focused checks passed for rotated model bounds, clearance, placement, estimates, 3D rendering and reload. The 79-test framing run is underway after 74 of 75 passed on the previous local run.
