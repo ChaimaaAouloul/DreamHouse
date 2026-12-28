@@ -4,7 +4,7 @@ export type Point={x:number,y:number}
 export type Item=Point & {
  id:string; kind:string; name:string; w:number; d:number; h:number; angle:number
  color:string; material:string; thickness:number; elevation:number; cost:number
- outline?:Point[];facade?:string;anchor?:{id:string; side:number; fraction:number}
+ brightness?:number;outline?:Point[];facade?:string;anchor?:{id:string; side:number; fraction:number}
 }
 export type Viewpoint={id:string;name:string;walk:boolean;position:[number,number,number];target:[number,number,number];rotation:[number,number]}
 export type Floor={name:string;height:number;items:Item[];viewpoints?:Viewpoint[]}
@@ -52,6 +52,7 @@ export function create(kind:string,x:number,y:number,props:Partial<Item>={}):Ite
  const [w,d,h,color,material,cost]=catalog[kind]
  return {kind,id:uid(),name:kind,w,d,h,color,material,cost,x,y,angle:0,thickness:.16,elevation:kind==='Window'?.85:0,...props}
 }
+export const isLight=(item:Item)=>item.kind==='Lamp'||item.kind==='Lantern'
 export const opening=(i:Item)=>['Door','Window'].includes(i.kind)
 export function profile(i:Item):Point[]{
  const corners=i.outline??[{x:-.5,y:-.5},{x:.5,y:-.5},{x:.5,y:.5},{x:-.5,y:.5}]

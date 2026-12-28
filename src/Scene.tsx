@@ -170,9 +170,14 @@ export function model(i:Item,below?:Project['floors'][number]){
  part(0,.03,0,w*.8,.06,d*.8,'#383833')
  part(0,h*.4,0,.05,h*.8,.05,'#383833')
  const shade=part(0,h*.87,0,w,h*.26,d,color,'round')
- shade.material.emissive.set(color);shade.material.emissiveIntensity=.5
- const light=new T.PointLight(color,3,4)
- light.position.y=h*.84;group.add(light)
+ const intensity=(i.brightness??100)/100
+ shade.material.emissive.set(color)
+ shade.material.emissiveIntensity=.5*intensity
+ if(intensity>0){
+ const light=new T.PointLight(color,3*intensity,4)
+ light.position.y=h*.84
+ group.add(light)
+ }
  break}
  case 'Vase':part(0,h*.42,0,w,h*.84,d,color,'leaf');part(0,h*.8,0,w*.42,h*.4,d*.42);break
  case 'Desk':case 'Bench':

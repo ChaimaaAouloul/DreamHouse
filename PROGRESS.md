@@ -156,3 +156,8 @@
 
 - Wall dimensions passed 58 local tests and GitHub Actions run 52199176504. Pages deployment is still skipped.
 - Room labels and the initial Walk camera now use a point inside the actual room footprint and outside stair holes. Walk accounts for room rotation and low ceilings. Verified the production build, stairwell fallback and saved initial camera pose in a rotated U-shaped room.
+
+## 2026-12-28T01:08:42Z
+
+- The room label and Walk camera checkpoint passed all 60 local tests.
+- Added per-lamp and per-lantern brightness from 0% to 200%. Switching a light off releases a 3D light slot. Backups and links retain brightness, and older designs keep the original glow. Verified geometry, brightness limits, undo, reload and link round trip. Pages still reports disabled.
