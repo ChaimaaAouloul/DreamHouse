@@ -131,3 +131,8 @@
 
 - Added numeric room-corner coordinates to Properties, preserving the existing outline validation and undo history. Invalid corner moves are rejected with feedback. Updated the roadmap for completed stairwell openings and corner editing.
 - Production build and 49 local Playwright checks passed. The keyboard placement and theme checkpoint passed GitHub Actions. GitHub Pages remains disabled in repository settings.
+
+## 2026-12-28T00:53:30Z
+
+- Resumed after a gap in pushes from December 27 at 18:06 UTC. Verified origin/main at 8924efc and successful GitHub Actions run 52149815873. The Pages API still reports disabled and the public site returns HTTP 404.
+- Next work covers more detailed furniture and cross-browser corner editing.
