@@ -1,8 +1,8 @@
 import {floorPoint} from './outline'
 import {wallRuns} from './walls'
 import {floorCuts,type SlabCut,usableArea,wallParts} from './stairwells'
-import {useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
-import {type EditorProps,catalogType,droppedKind} from './placement'
+import {useMemo,useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
+import {type EditorProps,catalogType,droppedKind,nearestEndpoint,planEndpoints,snapPoint} from './placement'
 import {Minus,Plus,Scan,MoveHorizontal} from 'lucide-react'
 import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,edges,world,roofs,opening,round,create,attach,resolve} from './model'
 
@@ -78,6 +78,9 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  const [center,pan]=useState<Point>(box)
  const [outline,setOutline]=useState<Point[]>([])
  const [cursor,setCursor]=useState<Point>()
+ const endpoints=useMemo(()=>planEndpoints(items),[items])
+ const [target,setTarget]=useState<Point>()
+ useEffect(()=>setTarget(undefined),[tool,snap,items])
  const [invalid,setInvalid]=useState(false)
  const [guides,guide]=useState<Partial<Point>>({})
  const [draft,preview]=useState<Item>()
@@ -96,9 +99,12 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  function planPoint(x:number,y:number){
  return new DOMPoint(x,y).matrixTransform(svg.current!.getScreenCTM()!.inverse())
  }
- function point(e:{clientX:number;clientY:number}){
+ function point(e:{clientX:number;clientY:number;altKey:boolean},mode:string){
  const p=planPoint(e.clientX,e.clientY)
- return {x:grid(p.x),y:grid(p.y)}
+ const drawing=['Room','Wall','Outline','Measure'].includes(mode)
+ const match=drawing&&snap&&!e.altKey?nearestEndpoint(p,endpoints,Math.min(.25,10/scale)):undefined
+ setTarget(match)
+ return match??snapPoint(p,snap)
  }
  function finishOutline(){
  const room=customRoom(outline,height)
@@ -126,7 +132,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
  }
  function clearDrag(){
- drag.current=null;guide({});preview(undefined)
+ drag.current=null;guide({});preview(undefined);setTarget(undefined)
  }
  function touchStart(e:PointerEvent){
  if(e.pointerType!=='touch')return
@@ -151,7 +157,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  function down(e:PointerEvent,id?:string,mode=tool,vertex?:number){
  if(drag.current||gesture.current)return
  e.stopPropagation()
- const start=point(e)
+ const start=point(e,mode)
  if(mode==='Outline'&&e.button!==1&&e.pointerType!=='touch'){addCorner(start);return}
  if(e.button===1)mode='Pan'
  const initial=items.find(i=>i.id===id)
@@ -176,9 +182,14 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  }
 
  const state=drag.current
- if(!state&&tool==='Outline')setCursor(point(e))
- if(!state||state.id!==e.pointerId)return
- const {start,initial,mode}=state,p=point(e)
+ if(!state){
+ if(tool==='Select')return
+ const p=point(e,tool)
+ if(tool==='Outline')setCursor(p)
+ return
+ }
+ if(state.id!==e.pointerId)return
+ const {start,initial,mode}=state,p=point(e,mode)
  const dx=p.x-start.x,dy=p.y-start.y
  if(mode==='Pan'){pan({x:state.center.x-(e.clientX-state.screen.x)/scale,y:state.center.y-(e.clientY-state.screen.y)/scale});return}
  if(mode==='Measure'){ruler([start,p]);return}
@@ -197,7 +208,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  preview(opening(item)?attach(item,items):item)
  }else if(mode==='Room'||mode==='Wall'){
  const wall=mode==='Wall'
- preview(create(mode,(start.x+p.x)/2,(start.y+p.y)/2,{w:round(wall?Math.hypot(dx,dy):Math.abs(dx)),d:wall?.16:round(Math.abs(dy)),angle:wall?Math.atan2(dy,dx)*180/Math.PI:0,h:height}))
+ preview(create(mode,(start.x+p.x)/2,(start.y+p.y)/2,{w:wall?Math.hypot(dx,dy):Math.abs(dx),d:wall?.16:Math.abs(dy),angle:wall?Math.atan2(dy,dx)*180/Math.PI:0,h:height}))
  }
  }
  function up(e:PointerEvent){
@@ -205,6 +216,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  const state=drag.current
  if(!state||state.id!==e.pointerId)return
  drag.current=null
+ setTarget(undefined)
  guide({})
  if(state.mode==='Outline'){
  if(Math.hypot(e.clientX-state.screen.x,e.clientY-state.screen.y)<12)addCorner(state.start)
@@ -224,8 +236,8 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onDragOver={e=>{if(e.dataTransfer.types.includes(catalogType))e.preventDefault()}} onDrop={e=>{
  e.preventDefault()
  const kind=droppedKind(e.dataTransfer)
- if(kind)place(kind,point(e))
- }} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerDownCapture={touchStart} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={e=>{if(!touchEnd(e)&&drag.current?.id===e.pointerId)clearDrag()}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
+ if(kind)place(kind,point(e,'Drop'))
+ }} onWheel={e=>changeZoom(e.deltaY>0?.91:1.1)} onPointerLeave={()=>setTarget(undefined)} onPointerDownCapture={touchStart} onPointerDown={e=>down(e)} onPointerMove={move} onPointerUp={up} onPointerCancel={e=>{if(!touchEnd(e)&&drag.current?.id===e.pointerId)clearDrag()}} style={{cursor:tool==='Select'?'default':'crosshair'}}>
  <defs>
  <pattern id="grid" width=".5" height=".5" patternUnits="userSpaceOnUse"><circle cx=".25" cy=".25" r=".014" fill="#98aaa4"/></pattern>
  <pattern id="Wood" width="1.3" height=".22" patternUnits="userSpaceOnUse"><path d="M0 0H1.3M0 0V.22" stroke="#72533838" strokeWidth=".012"/></pattern>
@@ -251,6 +263,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  </g>})}
  {lengths&&<WallLengths items={list} cuts={cuts}/>}
  <g className="editing-guides" pointerEvents="none">
+ {target&&<circle aria-label="Snap endpoint" cx={target.x} cy={target.y} r={7/scale} fill="white" stroke="#008565" strokeWidth={3/scale}/>}
  <g stroke="#008565" strokeDasharray=".11 .08" strokeWidth={1.5/scale} pointerEvents="none">
  {guides.x!==undefined&&<line x1={guides.x} x2={guides.x} y1={center.y-depth/2} y2={center.y+depth/2}/>}
  {guides.y!==undefined&&<line y1={guides.y} y2={guides.y} x1={center.x-width/2} x2={center.x+width/2}/>}

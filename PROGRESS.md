@@ -176,3 +176,8 @@
 
 - Library and texture changes passed 64 local checks. GitHub reports Pages disabled and the site returns 404.
 - Cut stairs through adjacent room slabs and shared wall runs, with per-room areas, Walk placement and wall labels using the same cuts. The production build passed. Two browser checks lost the preview server as the earlier suite exited. All five stair checks passed on a fresh preview, including 3D raycasts and reload. Next run the full suite and add endpoint snapping.
+
+## 2026-12-28T06:00:55Z
+
+- Drawing and measuring now prefer nearby room corners and wall endpoints, with a green target and Alt override. Wall lengths retain precision between rotated endpoints. TypeScript and Vite passed. Chromium, Firefox and WebKit passed the rotated-room test after allowing for SVG matrix floating-point precision.
+- The stair push superseded the library CI run before it finished. Stair verification continues locally and on GitHub. Next add active floor area and cost subtotals.
