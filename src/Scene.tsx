@@ -1,7 +1,7 @@
 import {floorPoint} from './outline'
 import {walkPose} from './walkthrough'
 import {cutaway} from './walls'
-import {stairwells} from './stairwells'
+import {floorCuts,type SlabCut,wallParts} from './stairwells'
 import {useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {Viewpoints} from './Viewpoints'
@@ -13,7 +13,7 @@ import {terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,r
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan} from 'lucide-react'
 
-export function model(i:Item,below?:Project['floors'][number]){
+export function model(i:Item,cut?:SlabCut){
  const group=new T.Group()
  const {w,d,h,color,kind}=i
  group.position.set(i.x,i.elevation,i.y)
@@ -45,13 +45,13 @@ export function model(i:Item,below?:Project['floors'][number]){
  const wood='#a57a50'
  switch(kind){
  case 'Room':{
- const holes=stairwells(i,below)
- if(!i.outline&&!holes.length){part(0,-.04,0,w,.08,d);break}
- const shape=new T.Shape(profile(i).map(p=>new T.Vector2(p.x,-p.y)))
- for(const hole of holes){
- shape.holes.push(new T.Path(hole.map(p=>new T.Vector2(p.x,-p.y))))
- }
- const geometry=new T.ExtrudeGeometry(shape,{depth:.08,bevelEnabled:false})
+ if(!i.outline&&!cut){part(0,-.04,0,w,.08,d);break}
+ const shapes=(cut?.slabs??[[profile(i)]]).map(([outside,...holes])=>{
+ const shape=new T.Shape(outside.map(p=>new T.Vector2(p.x,-p.y)))
+ for(const hole of holes)shape.holes.push(new T.Path(hole.map(p=>new T.Vector2(p.x,-p.y))))
+ return shape
+ })
+ const geometry=new T.ExtrudeGeometry(shapes,{depth:.08,bevelEnabled:false})
  geometry.rotateX(-Math.PI/2)
  const slab=new T.Mesh(geometry,new T.MeshStandardMaterial({color,map:surface(),roughness:.7}))
  slab.position.y=-.08;slab.receiveShadow=true
@@ -220,10 +220,11 @@ function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
  let lights=0
  floors.slice(0,cut?floor+1:undefined).forEach((f,index)=>{
  const items=resolve(f.items)
+ const cuts=floorCuts(items,floors[index-1])
  const {runs,display}=cutaway(items,cut&&index===floor)
  const apertures=display.filter(opening)
  function add(i:Item){
- const obj=model(i,floors[index-1])
+ const obj=model(i,cuts.get(i.id))
  obj.position.y+=base
  if(index!==floor)obj.userData.id=undefined
  for(const light of obj.children.filter(child=>child instanceof T.PointLight)){
@@ -236,7 +237,7 @@ function createBuilding(floors:Project['floors'],floor:number,cut:boolean){
  add(item)
  }
  for(const {edge,low} of runs){
- for(const block of solids(edge,apertures)){
+ for(const segment of wallParts(edge,cuts.get(edge.id)))for(const block of solids(segment,apertures)){
  const h=low?Math.min(.62-block.elevation,block.h):block.h
  if(h>.001)add({...block,kind:'Solid',color:edge.facade??block.color,h})
  }
@@ -356,7 +357,8 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  controls.update()
  if(walk){
  const room=items.find(i=>i.kind==='Room')
- const start=room?world(floorPoint(profile(room),stairwells(room,current.current.floors[floor-1]),{x:0,y:room.d*.32}),room):box
+ const cuts=floorCuts(items,current.current.floors[floor-1])
+ const start=room?world(floorPoint(profile(room),cuts.get(room.id)?.holes??[],{x:0,y:room.d*.32}),room):box
  const eyeHeight=Math.min(1.6,current.current.floors[floor].height*.85)
  camera.position.set(start.x,base+eyeHeight,start.y)
  camera.rotation.set(-.13,-rad(room?.angle??0),0,'YXZ')

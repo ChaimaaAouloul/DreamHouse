@@ -1,13 +1,13 @@
 import {floorPoint} from './outline'
 import {wallRuns} from './walls'
-import {stairwells,usableArea} from './stairwells'
+import {floorCuts,type SlabCut,usableArea,wallParts} from './stairwells'
 import {useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind} from './placement'
 import {Minus,Plus,Scan,MoveHorizontal} from 'lucide-react'
-import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,roofs,opening,round,create,attach,resolve} from './model'
+import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,edges,world,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
-export function Symbol2D({i,below}:{i:Item;below?:Floor}){
+export function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  const {w,d,color,kind}=i
  const rect=(x:number,y:number,width:number,height:number,fill=color,rx=.05)=><rect {...{x,y,width,height,fill,rx}}/>
  const base=rect(0,0,w,d,color,.015)
@@ -15,14 +15,18 @@ export function Symbol2D({i,below}:{i:Item;below?:Floor}){
  const polygon=(corners:Point[])=>corners.map(p=>[p.x+w/2,p.y+d/2].join(',')).join(' ')
  switch(kind){
  case 'Room':{
- const holes=stairwells(i,below)
+ const holes=cut?.holes??[]
  const center=floorPoint(corners,holes,{x:0,y:i.outline?0:d/2-.85})
  const slab=[corners,...holes].map(points=>'M'+polygon(points)+'Z').join(' ')
  const patterned=['Wood','Tile','Marble','Fabric','Glass','Concrete','Stone','Metal'].includes(i.material)
  return <>
  <path d={slab} fillRule="evenodd" stroke="none" fill={color}/>
  <path d={slab} fillRule="evenodd" stroke="none" fill={patterned?'url(#'+i.material+')':'none'}/>
- <polygon points={polygon(corners)} fill="none" stroke="#37423f" strokeWidth={i.thickness}/>
+ {cut?edges(i).flatMap(edge=>wallParts(edge,cut)).map((edge,index)=>{
+ const a=local(world({x:-edge.w/2,y:0},edge),i)
+ const b=local(world({x:edge.w/2,y:0},edge),i)
+ return <line key={index} x1={a.x+w/2} y1={a.y+d/2} x2={b.x+w/2} y2={b.y+d/2} stroke="#37423f" strokeWidth={i.thickness} strokeLinecap="square"/>
+ }):<polygon points={polygon(corners)} fill="none" stroke="#37423f" strokeWidth={i.thickness}/>}
  {holes.map((hole,index)=><polygon key={index} aria-label="Stairwell" points={polygon(hole)} strokeDasharray=".12 .06" strokeWidth=".04" fill="none"/>)}
  <text x={w/2+center.x} y={d/2+center.y} fontSize=".22" textAnchor="middle" fill="#354139" stroke="none" fontWeight="bold">{i.name}<tspan x={w/2+center.x} dy=".27" fontWeight="400">{round(usableArea(i,holes))} m²</tspan></text>
  </>
@@ -50,9 +54,9 @@ export function Symbol2D({i,below}:{i:Item;below?:Floor}){
  default:return base
  }
 }
-function WallLengths({items}:{items:Item[]}){
+function WallLengths({items,cuts}:{items:Item[];cuts:Map<string,SlabCut>}){
  return <g className="wall-lengths" pointerEvents="none" textAnchor="middle" fontWeight="600" fill="#134b40">
- {wallRuns(items).map(({edge},index)=>{
+ {wallRuns(items).flatMap(({edge})=>wallParts(edge,cuts.get(edge.id))).map((edge,index)=>{
    const angle=((edge.angle+90)%180+180)%180-90
    const label=round(edge.w)+' m'
    const size=Math.min(.22,edge.w/(label.length*.65+1))
@@ -214,6 +218,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  }
  const list=resolve(draft?[...items.filter(i=>i.id!==draft.id),draft]:items)
 
+ const cuts=floorCuts(list,below)
  const changeZoom=(factor:number)=>setZoom(z=>Math.min(8,Math.max(.15,z*factor)))
  return <>
  <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onDragOver={e=>{if(e.dataTransfer.types.includes(catalogType))e.preventDefault()}} onDrop={e=>{
@@ -236,7 +241,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  {list.filter(i=>!roofs.includes(i.kind)||selected===i.id).sort((a,b)=>layer(a)-layer(b)).map(i=>{
  const {x,y,w,d,angle,id}=i
  return <g key={id} data-name={i.name} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
- <Symbol2D i={i} below={below}/>
+ <Symbol2D i={i} cut={cuts.get(id)}/>
  {selected===id&&<g className="selection" stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
  {!opening(i)&&tool==='Select'&&<>
  <path d={'M'+w/2+' 0v-.5'}/><circle cx={w/2} cy={-.5} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Rotate')}/>
@@ -244,7 +249,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  {i.outline&&profile(i).map((corner,n)=><circle key={n} aria-label={'Corner '+(n+1)} cx={corner.x+w/2} cy={corner.y+d/2} r={Math.max(.095,6/scale)} onPointerDown={e=>down(e,id,'Vertex',n)}/>)}
  <text x={w/2} y={d+.38} fill="#176954" stroke="none" textAnchor="middle" fontSize=".23">{round(w)} × {round(d)} m</text></>}</g>}
  </g>})}
- {lengths&&<WallLengths items={list}/>}
+ {lengths&&<WallLengths items={list} cuts={cuts}/>}
  <g className="editing-guides" pointerEvents="none">
  <g stroke="#008565" strokeDasharray=".11 .08" strokeWidth={1.5/scale} pointerEvents="none">
  {guides.x!==undefined&&<line x1={guides.x} x2={guides.x} y1={center.y-depth/2} y2={center.y+depth/2}/>}

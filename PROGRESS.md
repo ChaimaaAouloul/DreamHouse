@@ -171,3 +171,8 @@
 
 - Added searchable, sortable project pages with 12 previews per page. Only the Projects dialog reads the library. Disambiguated alphabetical sorting from the editor's project name field.
 - Reused one generated pattern per textured finish while preserving object-specific scale. Production build and all six focused checks passed, including search, paging, duplication, repeated furniture, and recovery in three browsers.
+
+## 2026-12-28T05:58:15Z
+
+- Library and texture changes passed 64 local checks. GitHub reports Pages disabled and the site returns 404.
+- Cut stairs through adjacent room slabs and shared wall runs, with per-room areas, Walk placement and wall labels using the same cuts. The production build passed. Two browser checks lost the preview server as the earlier suite exited. All five stair checks passed on a fresh preview, including 3D raycasts and reload. Next run the full suite and add endpoint snapping.

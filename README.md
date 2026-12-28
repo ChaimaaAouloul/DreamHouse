@@ -55,7 +55,7 @@ The plan supports rectangular and polygonal rooms, angled wall segments, and mul
 
 Clear the selection and open **Properties → 3D surroundings** to choose a terrain and change the sun direction. These settings travel with backups and shared designs. Select a lamp or outdoor lantern to adjust **Brightness** between 0% (off) and 200%. To keep rendering responsive, the first eight active lights illuminate nearby surfaces. Additional shades still glow.
 
-Stairs automatically cut a dashed opening in the room above when their top reaches the slab and the footprint fits entirely inside one room. Move, rotate or resize the stairs on the lower floor to adjust the opening. Room and project areas exclude stair openings. Overlapping openings are counted only for the first valid staircase.
+Stairs automatically cut a dashed opening when their top reaches the next floor and their footprint fits inside one room or a group of adjacent rooms. A stair crossing a shared wall opens a gap in that wall. Each affected room must retain some floor area. Move, rotate or resize the stairs on the lower floor to adjust the opening. Room and project areas exclude stair openings. Overlapping openings are counted only for the first valid staircase.
 
 ## Saving and sharing
 
@@ -92,7 +92,7 @@ On a clean Linux runner, install browser dependencies with `npx playwright insta
 
 DreamHouse supports conceptual design. Room area sums room footprints, including any overlap. Furniture costs are illustrative USD estimates. Use a qualified professional for architectural, structural, code and construction decisions.
 
-Stairs open the floor above when they reach it and fit inside one room. Openings reduce the usable area. [Roadmap](ROADMAP.md) · [Progress](PROGRESS.md)
+[Roadmap](ROADMAP.md) · [Progress](PROGRESS.md)
 
 ## License
 
