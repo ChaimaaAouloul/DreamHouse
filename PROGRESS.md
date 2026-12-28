@@ -191,3 +191,8 @@
 
 - All 70 checks passed for current-floor totals and endpoint snapping. GitHub Actions run 52236230084 passed verification and skipped deployment. The public URL still returns 404.
 - Added an optional Avoid walls control for manual Walk movement. Rotated wall solids block movement while allowing door clearances. Windows block movement and starting points move away from internal partitions when space permits. The production build and all six focused Walk checks passed. The full suite runs next.
+
+## 2026-12-28T06:08:22Z
+
+- Added a glass shower enclosure with tray and hardware, framed mirror, shaped toilet and recessed basin models. The 2D plan now distinguishes the shower and toilet. The production build and both focused tests passed, including model bounds and fixture placement, elevation and reload.
+- The Walk suite is running locally. The latest full GitHub verification passed for floor totals. Pages remains disabled.

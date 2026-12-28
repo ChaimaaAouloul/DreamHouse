@@ -44,6 +44,16 @@ export function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  case 'Bar stool':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
  case 'Stairs':return <>{base}{Array.from({length:14},(_,n)=><path key={n} d={'M0 '+n*d/14+'h'+w}/>)}</>
  case 'Pool':case 'Sink':case 'Bath':return <>{base}{rect(w*.07,d*.07,w*.86,d*.86,'#8bcdd6')}</>
+ case 'Shower':return <>
+ {base}{rect(w*.08,d*.08,w*.84,d*.84,'#e6f5f2')}
+ <path d={`M0 ${d*.2}V0H${w}V${d}`} fill="none" strokeWidth=".03"/>
+ <circle cx={w/2} cy={d/2} r={Math.min(w,d)*.08} fill="#657573"/>
+ </>
+ case 'Toilet':return <>
+ {rect(0,0,w,d*.31)}
+ <ellipse cx={w/2} cy={d*.62} rx={w/2} ry={d*.38} fill={color}/>
+ <ellipse cx={w/2} cy={d*.62} rx={w*.33} ry={d*.26} fill="#dbe5e9"/>
+ </>
  case 'Lamp':case 'Lantern':case 'Vase':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
  case 'Wall':return rect(0,0,w,d,'#37423f',0)
  case 'Window':return <>{base}{rect(0,d*.33,w,d*.34,'white',0)}</>

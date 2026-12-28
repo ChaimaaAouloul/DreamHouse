@@ -111,17 +111,55 @@ export function model(i:Item,cut?:SlabCut){
  for(let n=0;n<Math.ceil(w*5);n++)part(-w/2+(n+.5)*w/Math.ceil(w*5),h/2,0,w/Math.ceil(w*5)*.8,h,d)
  for(const y of [.28,.75])part(0,h*y,0,w,.07,d)
  break
- case 'Pool':case 'Bath':case 'Sink':
- part(0,h*.42,0,w,h*.84,d)
+ case 'Pool':case 'Bath':case 'Sink':{
+ const sink=kind==='Sink'
+ const deck=sink?.78:1
+ const floor=sink?.65:kind==='Bath'?.2:.74
+ const wall=deck-floor
+ part(0,h*floor/2,0,w,h*floor,d,sink?'#ece8df':color,'round')
  for(const s of [-1,1]){
- part(s*w*.47,h*.5,0,w*.06,h,d,'#f0ece4')
- part(0,h*.5,s*d*.47,w,h,d*.06,'#f0ece4')
+ part(s*w*.45,h*(floor+wall/2),0,w*.1,h*wall,d)
+ part(0,h*(floor+wall/2),s*d*.45,w*.8,h*wall,d*.1)
  }
- part(0,h*.85,0,w*.86,.01,d*.86,kind==='Pool'?color:'#91bac5')
+ if(kind==='Pool')part(0,h*.85,0,w*.8,h*.01,d*.8,'#8bcdd6')
+ else{
+ part(0,h*(floor+.008),d*.03,w*.08,h*.012,d*.08,'#767e81','disc')
+ if(sink){
+ part(0,h*.88,-d*.42,w*.07,h*.2,d*.08,'#7c8589','round')
+ part(0,h*.98,-d*.3,w*.07,h*.04,d*.27,'#7c8589','round')
+ }
+ }
  break
+ }
+ case 'Shower':{
+ part(0,h*.025,0,w,h*.05,d,'#ebe9e4','round')
+ part(0,h*.053,0,w*.14,h*.006,d*.14,'#59666b','disc')
+ part(w*.48,h*.48,0,w*.024,h*.86,d*.92)
+ part(0,h*.48,-d*.48,w*.92,h*.86,d*.024)
+ for(const x of [-.48,.48])for(const z of [-.48,.48]){
+   if(x<0&&z>0)continue
+   part(w*x,h*.5,d*z,w*.04,h,d*.04,'#5a6265')
+ }
+ part(w*.3,h*.9,-d*.4,w*.025,h*.12,d*.025,'#5a6265')
+ part(w*.3,h*.84,-d*.33,w*.23,h*.025,d*.23,'#7c8589','disc')
+ part(w*.3,h*.51,-d*.46,w*.12,h*.06,d*.04,'#5a6265','disc')
+ break
+ }
+ case 'Mirror':{
+ part(0,h/2,-d*.17,w,h,d*.66,'#495454','round')
+ const face=part(0,h/2,d*.33,w*.92,h*.95,d*.34,color,'round')
+ face.material.transparent=false
+ face.material.opacity=1
+ face.material.roughness=.14
+ face.material.metalness=.36
+ break
+ }
  case 'Toilet':
- part(0,h*.5,-d*.32,w,h,d*.33,color,'round')
- part(0,h*.3,d*.1,w,h*.6,d*.76,color,'leaf')
+ part(0,h*.46,-d*.33,w,h*.92,d*.34,color,'round')
+ part(0,h*.96,-d*.33,w,h*.08,d*.34,'#edf0f0','round')
+ part(0,h*.18,d*.1,w*.55,h*.36,d*.52,color,'round')
+ part(0,h*.42,d*.12,w,h*.31,d*.76,color,'leaf')
+ part(0,h*.57,d*.12,w*.8,h*.035,d*.59,'#dbe5e9','disc')
  break
  case 'Kitchen island':
  part(0,h*.06,-d*.1,w*.87,h*.12,d*.63,'#584636')
