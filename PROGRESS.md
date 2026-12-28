@@ -252,3 +252,7 @@
 ## 2026-12-28T20:58:48Z
 
 - Room and wall duplication now copies attached doors and windows with independent anchors in one undo step. The production build and eight focused checks passed, including rotated wall and room copies in all three browsers, redo, reload and verification of exported positions and IDs. The toolbar push superseded the previous Actions run. Next verify all changes together.
+
+## 2026-12-28T21:04:33Z
+
+- All 102 checks passed locally on the isolation build. GitHub run 52384313812 passed 109 of 111 tests. Both failures involved 3D in Firefox. Without DISPLAY Firefox returned no WebGL2 context locally. Under xvfb-run the compact 3D test passed. Run the full Actions suite with a virtual display to verify this fix.
