@@ -1,13 +1,13 @@
 import {floorPoint} from './outline'
 import {wallRuns} from './walls'
 import {floorCuts,type SlabCut,usableArea,wallParts} from './stairwells'
-import {useMemo,useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
+import {memo,useMemo,useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind,nearestEndpoint,planEndpoints,snapPoint} from './placement'
 import {Minus,Plus,Scan,MoveHorizontal} from 'lucide-react'
 import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,edges,world,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
-export function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
+export const Symbol2D=memo(function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  const {w,d,color,kind}=i
  const rect=(x:number,y:number,width:number,height:number,fill=color,rx=.05)=><rect {...{x,y,width,height,fill,rx}}/>
  const base=rect(0,0,w,d,color,.015)
@@ -63,7 +63,7 @@ export function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  case 'Plant':case 'Tree':return <>{Array.from({length:9},(_,n)=><ellipse key={n} cx={w/2} cy={d*.28} rx={w*.14} ry={d*.28} fill={color} transform={'rotate('+n*40+' '+w/2+' '+d/2+')'}/>)}</>
  default:return base
  }
-}
+})
 function WallLengths({items,cuts}:{items:Item[];cuts:Map<string,SlabCut>}){
  return <g className="wall-lengths" pointerEvents="none" textAnchor="middle" fontWeight="600" fill="#134b40">
  {wallRuns(items).flatMap(({edge})=>wallParts(edge,cuts.get(edge.id))).map((edge,index)=>{
@@ -238,9 +238,10 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  }
  preview(undefined)
  }
- const list=resolve(draft?[...items.filter(i=>i.id!==draft.id),draft]:items)
-
- const cuts=floorCuts(list,below)
+ const list=useMemo(()=>draft?resolve([...items.filter(i=>i.id!==draft.id),draft]):items,[items,draft])
+ const roomGeometry=draft?.kind==='Room'?list:items
+ const cuts=useMemo(()=>floorCuts(roomGeometry,below),[roomGeometry,below])
+ const ordered=useMemo(()=>list.slice().sort((a,b)=>layer(a)-layer(b)),[list])
  const changeZoom=(factor:number)=>setZoom(z=>Math.min(8,Math.max(.15,z*factor)))
  return <>
  <svg ref={svg} id="plan" aria-label="Interactive floor plan" xmlns="http://www.w3.org/2000/svg" viewBox={[center.x-width/2,center.y-depth/2,width,depth].join(' ')} onDragOver={e=>{if(e.dataTransfer.types.includes(catalogType))e.preventDefault()}} onDrop={e=>{
@@ -260,7 +261,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  <pattern id="Stone" width="1.2" height=".5" patternUnits="userSpaceOnUse"><path d="M0 0H1.2 M0 .25H1.2 M.6 0V.25 M0 .25V.5" stroke="#3334" strokeWidth=".025"/></pattern>
  </defs>
  <rect x={center.x-width/2} y={center.y-depth/2} width={width} height={depth} fill="url(#grid)"/>
- {list.filter(i=>!roofs.includes(i.kind)||selected===i.id).sort((a,b)=>layer(a)-layer(b)).map(i=>{
+ {ordered.filter(i=>!roofs.includes(i.kind)||selected===i.id).map(i=>{
  const {x,y,w,d,angle,id}=i
  return <g key={id} data-name={i.name} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
  <Symbol2D i={i} cut={cuts.get(id)}/>
