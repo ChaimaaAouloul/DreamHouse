@@ -231,3 +231,7 @@
 ## 2026-12-28T15:58:42Z
 
 - All 85 checks passed locally for 72eb22e. GitHub Actions verified the build in run 52330683865 and skipped Pages deployment. Added Move to floor in Properties, remapping IDs for imported designs and keeping openings attached to the transferred wall or room. The build and seven focused checks passed including undo/redo and reload in Chromium, Firefox and WebKit. Next run the combined suite.
+
+## 2026-12-28T16:03:18Z
+
+- GitHub Actions verified ad2c05b in run 52331549577. Deployment skipped. Corrected texture coordinates to preserve floor patterns on irregular rooms and cut slabs. Added wood grain, fabric weave and concrete pores. The build and four focused checks passed for coordinates, stairwell rendering and GPU resource reuse.

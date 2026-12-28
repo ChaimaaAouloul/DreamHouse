@@ -52,6 +52,12 @@ export function model(i:Item,cut?:SlabCut){
  })
  const geometry=new T.ExtrudeGeometry(shapes,{depth:.08,bevelEnabled:false})
  geometry.rotateX(-Math.PI/2)
+ // Match the box floor's UVs so cutting a stairwell preserves the finish.
+ const {position,normal,uv}=geometry.attributes
+ for(let index=0;index<position.count;index++){
+   if(Math.abs(normal.getY(index))<.99)continue
+   uv.setXY(index,.5+position.getX(index)/w,.5-position.getZ(index)/d)
+ }
  const slab=new T.Mesh(geometry,new T.MeshStandardMaterial({color,map:surface(),roughness:.7}))
  slab.position.y=-.08;slab.receiveShadow=true
  group.add(slab)
