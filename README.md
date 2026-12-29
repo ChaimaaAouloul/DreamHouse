@@ -42,6 +42,7 @@ New designs also include a luxury mansion, small apartment, tiny house, Scandina
 | Select or move | Click or drag an object in 2D |
 | Pan or zoom | Drag empty space, scroll to zoom around the pointer, or use the zoom toolbar |
 | Measure | Drag with Measure active |
+| Lock on canvas | Select an object and toggle the padlock in Properties. This prevents dragging, handle edits and keyboard move, rotate or delete actions. You can still edit it in Properties. |
 | Nudge | Arrow keys in plan view. Shift + arrows moves 1 cm. Doors and windows slide along their host. |
 | Snap endpoints | With the grid on, draw rooms, outlines, walls or measurements near a room corner or wall end. A green ring marks the exact endpoint. Hold Alt to use the grid alone. |
 | Align | With snapping enabled, drag near a matching center or edge. Hold Alt to suppress alignment guides. |

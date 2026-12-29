@@ -2,7 +2,7 @@ import {estimate,priced} from './estimate'
 import {floorAreas} from './stairwells'
 import {lazy,Suspense,useMemo,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
+import {Lock,LockOpen,Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
 import {defaultEnvironment,isLight,lightColors,terrainColors,type Environment,type Point,type Item,type Project,create,edges,bounds,categories,hostEdge,clamp,local,moveVertex,profile,world,roofs,resolve,opening,attach,round,materials,uid} from './model'
 import {template} from './templates'
 import Library,{frame,type Frame} from './Library'
@@ -162,12 +162,13 @@ function App(){
  function duplicate(){
  if(!item)return
  const [copy,...openings]=copyWithOpenings(items,item)
- put({...copy,x:item.x+.5,y:item.y+.5},openings)
+ put({...copy,canvasLocked:undefined,x:item.x+.5,y:item.y+.5},openings)
  }
  useEffect(()=>{
  function key(e:KeyboardEvent){
  if(library)return
  if((e.target as HTMLElement).matches('input,select,textarea'))return
+ if(item?.canvasLocked&&(e.key.startsWith('Arrow')||['Delete','Backspace','r'].includes(e.key)))return
  if(item&&!three&&e.key.startsWith('Arrow')){
  e.preventDefault()
  const step=e.shiftKey?.01:snap?.1:.05
@@ -239,6 +240,9 @@ function App(){
  <div className="row">
  <button title="Duplicate" onClick={duplicate}><Copy/></button>
  {!opening(item)&&<button title="Rotate" onClick={()=>update({angle:(item.angle+90)%360})}><RotateCw/></button>}
+ <button title="Lock on canvas" aria-pressed={!!item.canvasLocked} onClick={()=>update({canvasLocked:!item.canvasLocked})}>
+ {item.canvasLocked?<Lock/>:<LockOpen/>}
+ </button>
  <button title="Delete" onClick={remove}><Trash2/></button></div>
  {project.floors.length>1&&!opening(item)&&<label>Move to floor
  <select value={floor} onChange={e=>{

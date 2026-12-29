@@ -278,3 +278,4 @@
 
 - The standalone scale-bar suite passed all 123 checks locally and verification succeeded in GitHub run 52412160234. Deployment skipped.
 - Added whole-library JSON backup and restoration as independent copies in a single IndexedDB transaction. A malformed design aborts the restore. The production build passed. All three browsers checked filtered lists, rejected imports, separate copies and preservation of the active design. Updated single-project import tests to identify the input by label after a strict locator failure. The four focused reruns passed. Next run the complete suite.
+2026-12-29T00:08:27Z — Library release passed all 126 local checks and GitHub verification. Pages skipped, public site HTTP 404. Added persistent canvas locks for plan and Orbit. Build and three browser lock tests passed including undo and duplication. Next run combined suite and expand touch coverage.

@@ -209,7 +209,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  if(e.button===1)mode='Pan'
  const initial=items.find(i=>i.id===id)
  svg.current!.setPointerCapture(e.pointerId)
- if(mode==='Select'){select(id);mode=initial?'Move':'Pan'}
+ if(mode==='Select'){select(id);mode=initial&&!initial.canvasLocked?'Move':'Pan'}
  if(mode==='Measure')ruler([start,start]);else ruler(undefined)
  drag.current={start,initial,mode,center,screen:{x:e.clientX,y:e.clientY},id:e.pointerId,vertex}
  }
@@ -324,7 +324,7 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  return <g key={id} data-name={i.name} data-kind={i.kind} transform={'translate('+x+' '+y+') rotate('+angle+') translate('+(-w/2)+' '+(-d/2)+')'} stroke="#394739" strokeWidth=".018" onPointerDown={e=>tool==='Select'&&down(e,id)}>
  <Symbol2D i={i} cut={cuts.get(id)}/>
  {selected===id&&<g className="selection" stroke="#008b68" strokeWidth=".035" fill="white"><rect width={w} height={d} fill="none"/>
- {!opening(i)&&tool==='Select'&&<>
+ {!i.canvasLocked&&!opening(i)&&tool==='Select'&&<>
  <path d={'M'+w/2+' 0v-.5'}/><circle cx={w/2} cy={-.5} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Rotate')}/>
  {!i.outline&&<circle cx={w} cy={d} r={Math.max(.105,8/scale)} onPointerDown={e=>down(e,id,'Resize')}/>}
  {i.outline&&profile(i).map((corner,n)=><circle key={n} aria-label={'Corner '+(n+1)} cx={corner.x+w/2} cy={corner.y+d/2} r={Math.max(.095,6/scale)} onPointerDown={e=>down(e,id,'Vertex',n)}/>)}

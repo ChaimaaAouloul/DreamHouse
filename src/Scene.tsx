@@ -559,7 +559,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  const origin=groundPoint(e)
  if(!object||!origin||object.userData.id!==editing.current.selected)return
  const item=current.current.floors[floor].items.find(i=>i.id===object.userData.id)
- if(!item||['Room','Wall','Door','Window'].includes(item.kind))return
+ if(!item||item.canvasLocked||['Room','Wall','Door','Window'].includes(item.kind))return
  const helper=highlight.current
  drag={pointer:e.pointerId,object,item,helper,offsetX:item.x-origin.x,offsetY:item.y-origin.y}
  controls.enabled=false

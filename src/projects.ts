@@ -133,6 +133,7 @@ export function parse(text:string):Project{
  item.outline=i.outline.map(p=>{record(p);return {x:number(p.x,-.50001,.50001),y:number(p.y,-.50001,.50001)}})
  if(!validOutline(profile(item))||pathArea(item.outline)<=0)throw new Error('Invalid room outline')
  }
+ if(i.canvasLocked===true)item.canvasLocked=true
  if(i.lightTone!==undefined){
  const tone=label(i.lightTone)
  if(!isLight(item)||!Object.hasOwn(lightColors,tone))throw new Error('Invalid light tone')
