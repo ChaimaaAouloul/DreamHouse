@@ -292,3 +292,8 @@
 
 - Resumed after an interruption with no pushes from 00:15 to 04:54 UTC. Verified origin/main at 1a44c06, 133 local checks passed and GitHub Actions run 52415320965 succeeded. Pages is disabled and the site returned HTTP 404.
 - Added four door swing choices to Properties with synchronized plan arcs, 3D doors and export bounds. The geometry test now uses a solid finish in Node and browser tests click the opening rectangle directly. Build and four checks passed, including undo, reload and SVG in all three engines. Next run the complete suite.
+
+## 2026-12-29T05:00:40Z
+
+- Door swing passed all 137 local checks and Actions verification. Deployment skipped.
+- Added Shift + arrow keys for 5-degree camera turns in Orbit and Walk and keyboard zoom in Orbit. Production build and all three browser checks passed, including saved positions and an input-focus guard. Next run the combined suite and improve 3D exports.

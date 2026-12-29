@@ -51,6 +51,7 @@ New designs also include a luxury mansion, small apartment, tiny house, Scandina
 | Delete | Delete or Backspace |
 | Undo or redo | Ctrl or Cmd + Z, then Shift + Z with the same modifier to redo |
 | Cancel a plan or Orbit object drag, or clear selection when idle | Escape |
+| 3D camera | Shift + arrows turns the Orbit or Walk camera in 5° steps. Use + and − to zoom in Orbit. |
 | Walk | WASD, arrow keys or on-screen controls. Drag to look around. Turn on **Avoid walls** to walk through doors and stop at walls and windows. |
 
 The plan supports rectangular and polygonal rooms, angled wall segments, and multiple floors. Ceiling heights control the distance between levels. The floor selector switches levels. On upper floors, **Show floor below** traces the rooms, walls and stairs beneath you. Snap to lower wall ends and room corners while drawing. The dashed lines stay out of exports. Use **Move to floor** in Properties to transfer a selected object. Rooms and walls take their attached doors and windows with them. Furniture moves individually. With the selection cleared, use Properties to copy, reorder or remove floors. Drag catalog cards onto the plan or 3D floor to place items directly. In Orbit mode, select furniture and drag it to move it. Press Escape during a drag to cancel, or drag the background to orbit. Use the mobile footer buttons for the catalog and inspector. Pinch and pan with two fingers on the 2D plan. Toggle **Wall lengths** beside the zoom controls to label each wall segment in meters. The labels appear in SVG and 2D PNG exports.

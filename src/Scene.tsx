@@ -420,10 +420,42 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  controls.enabled=!walk
  const held=keys.current
  function stopMoving(){held.clear()}
+ function look(yaw:number,pitch:number){
+ camera.rotation.y+=yaw
+ camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+pitch,-1.45,1.45)
+ invalidate.current()
+ }
+ function orbit(yaw:number,pitch:number,zoom=1){
+ const offset=camera.position.clone().sub(controls.target)
+ const spherical=new T.Spherical().setFromVector3(offset)
+ spherical.theta+=yaw
+ spherical.phi+=pitch
+ if(zoom!==1)spherical.radius=T.MathUtils.clamp(spherical.radius*zoom,.1,350)
+ camera.position.copy(controls.target).add(offset.setFromSpherical(spherical.makeSafe()))
+ controls.update()
+ invalidate.current()
+ }
  function key(e:KeyboardEvent){
  const code=e.key.toLowerCase()
  if(e.type==='keyup'){held.delete(code);return}
- if(!walk||(e.target as HTMLElement).matches('input,select,textarea')||document.querySelector('dialog[open]'))return
+ if(e.ctrlKey||e.metaKey||e.altKey||(e.target as HTMLElement).matches('input,select,textarea')||document.querySelector('dialog[open]'))return
+ if(code.startsWith('arrow')&&e.shiftKey){
+ e.preventDefault()
+ stopPlayback()
+ held.delete(code)
+ const yaw=rad(5)*(Number(code==='arrowleft')-Number(code==='arrowright'))
+ const pitch=rad(5)*(Number(code==='arrowup')-Number(code==='arrowdown'))
+ if(walk)look(yaw,pitch)
+ else orbit(yaw,-pitch)
+ return
+ }
+ if(!walk){
+ if(['+','=','-'].includes(code)){
+ e.preventDefault()
+ orbit(0,0,code==='-'?1.1:1/1.1)
+ }
+ return
+ }
  if(code==='escape'&&route.current)stopPlayback()
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(code)){
  stopPlayback()
@@ -619,9 +651,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  return
  }
  if(walk&&e.buttons){
- camera.rotation.y-=e.movementX*.005
- camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-e.movementY*.005,-1.45,1.45)
- invalidate.current()
+ look(-e.movementX*.005,-e.movementY*.005)
  }
  }
  canvas.onpointerup=e=>{
