@@ -273,6 +273,13 @@ function App(){
  }}>
  {project.floors.map((g,n)=><option key={n} value={n} disabled={n===floor}>{n+1} · {g.name}</option>)}
  </select></label>}
+ {roofs.includes(item.kind)&&<label>Roof style
+ <select value={item.kind} onChange={e=>{
+   const kind=e.target.value
+   update({kind,name:item.name===item.kind?kind:item.name})
+ }}>
+ {roofs.map(kind=><option key={kind}>{kind}</option>)}
+ </select></label>}
  <h3>Dimensions · m</h3>
  <div className="fields">
  {(['w','d','h','thickness','angle','x','y','elevation'] as const).filter(k=>{

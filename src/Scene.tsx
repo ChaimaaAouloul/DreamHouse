@@ -8,9 +8,33 @@ import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {lightColors,doorSwingAxes,terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
+import {lightColors,doorSwingAxes,terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,hipRidge,bounds,profile,type Point,resolve,opening,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan,BrickWall,Focus,Layers} from 'lucide-react'
+
+function hipGeometry(item:Item){
+ const corners=profile(item),ridge=hipRidge(item)
+ const positions:number[]=[],uv:number[]=[]
+ function vertex(p:Point,height=0){
+   positions.push(p.x,height,p.y)
+   uv.push(.5+p.x/item.w,.5-p.y/item.d)
+ }
+ // Each short eave meets a single ridge point. Long eaves meet a segment.
+ for(let n=0;n<4;n++){
+   const next=(n+1)%4
+   const a=ridge[n],b=ridge[next]
+   vertex(corners[n]);vertex(b,item.h);vertex(corners[next])
+   if(a.x!==b.x||a.y!==b.y){
+     vertex(corners[n]);vertex(a,item.h);vertex(b,item.h)
+   }
+ }
+ for(const index of [0,1,2,0,2,3])vertex(corners[index])
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geometry.computeVertexNormals()
+ return geometry
+}
 
 export function model(i:Item,cut?:SlabCut){
  const group=new T.Group()
@@ -116,6 +140,12 @@ export function model(i:Item,cut?:SlabCut){
   case 'Stairs':
  for(let n=0;n<14;n++)part(0,h*(n+1)/28,d*(.5-(n+.5)/14),w,h*(n+1)/14,d/14)
  break
+ case 'Hip roof':{
+ const roof=new T.Mesh(hipGeometry(i),new T.MeshStandardMaterial({color,map:surface(),roughness:.72}))
+ roof.castShadow=true
+ roof.receiveShadow=true
+ group.add(roof)
+ break}
  case 'Gable roof':{
  const length=Math.hypot(d/2,h)
  for(const s of [-1,1])part(0,h/2,s*d/4,w,.1,length).rotation.x=s*Math.atan2(h,d/2)

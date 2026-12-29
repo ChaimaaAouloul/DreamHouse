@@ -4,7 +4,7 @@ import {floorCuts,type SlabCut,usableArea,wallParts} from './stairwells'
 import {memo,useMemo,useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind,nearestEndpoint,planEndpoints,snapPoint} from './placement'
 import {Minus,Plus,Scan,MoveHorizontal,Focus,Layers} from 'lucide-react'
-import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,doorSwingAxes,edges,world,roofs,opening,round,create,attach,resolve} from './model'
+import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,doorSwingAxes,edges,world,roofs,hipRidge,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
 export const Symbol2D=memo(function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
@@ -81,6 +81,13 @@ export const Symbol2D=memo(function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  <ellipse cx={w/2} cy={d*.62} rx={w*.33} ry={d*.26} fill="#dbe5e9"/>
  </>
  case 'Lamp':case 'Lantern':case 'Vase':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
+ case 'Hip roof':{
+ const ridge=hipRidge(i)
+ return <>{base}
+ {corners.map((point,n)=><line key={n} x1={point.x+w/2} y1={point.y+d/2} x2={ridge[n].x+w/2} y2={ridge[n].y+d/2}/>)}
+ <line x1={ridge[0].x+w/2} y1={ridge[0].y+d/2} x2={ridge[2].x+w/2} y2={ridge[2].y+d/2}/>
+ </>
+ }
  case 'Wall':return rect(0,0,w,d,'#37423f',0)
  case 'Window':return <>{base}{rect(0,d*.33,w,d*.34,'white',0)}</>
  case 'Door':{

@@ -43,6 +43,7 @@ export const catalog:Record<string,[number,number,number,string,string,number]>=
  'Coffee table':[1.12,.74,.4,'#e4d8c4','Marble',220],
  Rug:[2.8,2,.02,'#cc8669','Fabric',155],Plant:[.57,.57,1.1,'#558769','Stone',45],
  Stairs:[1.1,3.4,2.8,'#bd946e','Wood',0],Balcony:[4,1.6,1,'#a99888','Stone',0],
+ 'Hip roof':[7.5,5.5,1.6,'#aa654e','Tile',0],
  'Gable roof':[7.5,5.5,1.6,'#914c3c','Tile',0],'Flat roof':[7,5,.2,'#c9bdb1','Concrete',0],
  Desk:[1.35,.72,.75,'#b79477','Wood',285],Wardrobe:[1.8,.6,2.1,'#c6ae93','Wood',640],
  Bookshelf:[1.3,.36,1.9,'#a07d5c','Wood',190],Bench:[1.5,.48,.48,'#976844','Wood',110],
@@ -138,15 +139,19 @@ export function solids(edge:Item,items:Item[]){
  }
  return result
 }
+export const roofs=['Gable roof','Flat roof','Hip roof']
+export function hipRidge({w,d}:Item){
+ const x=Math.max(0,(w-d)/2),y=Math.max(0,(d-w)/2)
+ return [{x:-x,y:-y},{x,y:-y},{x,y},{x:-x,y}]
+}
 export const categories:Record<string,string[]>={
- Build:['Room','Wall','Door','Window','Stairs','Balcony','Gable roof','Flat roof'],
+ Build:['Room','Wall','Door','Window','Stairs','Balcony',...roofs],
  Furniture:['Sofa','Chair','Bed','Desk','Table','Bench','Wardrobe','Bookshelf','Armchair','Coffee table'],
  Kitchen:['Counter','Fridge','Oven','Sink','Kitchen island','Dishwasher','Bar stool'],
  Bath:['Bath','Shower','Toilet','Mirror'],
  Decor:['Plant','Lamp','Painting','Curtains','Vase','Rug'],
  Outdoors:['Garden','Pool','Terrace','Pergola','Garage','Fence','Path','Tree','Planter','Lounger','Lantern']
 }
-export const roofs=['Gable roof','Flat roof']
 export function bounds(items:Item[],showDoorSwings=false){
  const points=items.flatMap(i=>{
  const corners=profile(i)

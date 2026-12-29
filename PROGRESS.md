@@ -307,3 +307,8 @@
 
 - 3D capture release passed all 141 local checks and GitHub verification. Deployment skipped.
 - Added retry and backup controls for failed saves and a discard prompt when switching away from an unsaved design. Production build passed. Chromium, Firefox and WebKit simulated full storage, kept the design open, downloaded the unsaved JSON and verified retry persistence after reload. Next run combined tests and expand exterior design.
+
+## 2026-12-29T05:21:01Z
+
+- All 144 local autosave checks passed and GitHub verification succeeded. Pages deployment skipped.
+- Added hip roofs and in-place style changes across flat, gable and hip roofs. A raycast checked four slopes and the peak on square and rectangular footprints. The material test now locates the select by its accessible role. Production build and all four focused checks passed. Next run combined tests and improve floor measurements.
