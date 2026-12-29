@@ -181,6 +181,16 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  function clearDrag(){
  drag.current=null;guide({});preview(undefined);setTarget(undefined)
  }
+ useEffect(()=>{
+   function cancel(e:KeyboardEvent){
+     if(e.key!=='Escape'||!drag.current)return
+     e.stopImmediatePropagation()
+     clearDrag()
+     ruler(undefined)
+   }
+   window.addEventListener('keydown',cancel,true)
+   return ()=>window.removeEventListener('keydown',cancel,true)
+ },[])
  function touchStart(e:PointerEvent){
  if(e.pointerType!=='touch')return
  touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY})

@@ -551,9 +551,23 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  function picked(e:PointerEvent){
  return pointerRay(e).intersectObject(building.current).find(hit=>hit.object.parent?.userData.id)?.object.parent
  }
- // Capture before OrbitControls so only a selected object consumes a drag.
+ // Let OrbitControls track the first touch so a second finger can take over.
+ const touches=new Set<number>()
+ let pinching=false
+ function endTouch(e:PointerEvent){
+   touches.delete(e.pointerId)
+   if(!touches.size)pinching=false
+ }
  let drag:{pointer:number;object:T.Object3D;item:Item;offsetX:number;offsetY:number;helper?:T.BoxHelper}|undefined
  canvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'){
+   touches.add(e.pointerId)
+   if(touches.size>1){
+     pinching=true
+     finishDrag(false)
+     return
+   }
+ }
  if(walk||e.button!==0||!e.isPrimary||!editing.current.selected)return
  const object=picked(e)
  const origin=groundPoint(e)
@@ -562,6 +576,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  if(!item||item.canvasLocked||['Room','Wall','Door','Window'].includes(item.kind))return
  const helper=highlight.current
  drag={pointer:e.pointerId,object,item,helper,offsetX:item.x-origin.x,offsetY:item.y-origin.y}
+ if(e.pointerType==='touch')return
  controls.enabled=false
  canvas.setPointerCapture(e.pointerId)
  e.stopImmediatePropagation()
@@ -581,13 +596,17 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  }
  }
  canvas.onlostpointercapture=e=>{if(drag?.pointer===e.pointerId)finishDrag(false)}
- canvas.onpointercancel=e=>{if(drag?.pointer===e.pointerId)finishDrag(false)}
+ canvas.onpointercancel=e=>{
+   endTouch(e)
+   if(drag?.pointer===e.pointerId)finishDrag(false)
+ }
  function cancelDrag(e:KeyboardEvent){if(drag&&e.key==='Escape'){e.stopImmediatePropagation();finishDrag(false)}}
  window.addEventListener('keydown',cancelDrag,true)
  let start=[0,0]
  canvas.onpointerdown=e=>{if(route.current)stopPlayback();start=[e.clientX,e.clientY];if(walk)canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
  if(drag?.pointer===e.pointerId){
+ e.stopImmediatePropagation()
  const point=groundPoint(e)
  if(!point)return
  const {object,offsetX,offsetY,helper}=drag
@@ -604,6 +623,9 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  }
  }
  canvas.onpointerup=e=>{
+ const skipSelection=pinching
+ endTouch(e)
+ if(skipSelection)return
  if(drag?.pointer===e.pointerId){finishDrag(true);return}
  if(Math.hypot(start[0]-e.clientX,start[1]-e.clientY)>5)return
  select(picked(e)?.userData.id)
