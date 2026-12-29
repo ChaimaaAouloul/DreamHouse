@@ -278,6 +278,17 @@
 
 - The standalone scale-bar suite passed all 123 checks locally and verification succeeded in GitHub run 52412160234. Deployment skipped.
 - Added whole-library JSON backup and restoration as independent copies in a single IndexedDB transaction. A malformed design aborts the restore. The production build passed. All three browsers checked filtered lists, rejected imports, separate copies and preservation of the active design. Updated single-project import tests to identify the input by label after a strict locator failure. The four focused reruns passed. Next run the complete suite.
-2026-12-29T00:08:27Z — Library release passed all 126 local checks and GitHub verification. Pages skipped, public site HTTP 404. Added persistent canvas locks for plan and Orbit. Build and three browser lock tests passed including undo and duplication. Next run combined suite and expand touch coverage.
 
-2026-12-29T00:15:31Z — Canvas lock release passed all 129 local checks. Fixed Escape cancellation for plan drags and two-finger zoom when a touch starts on selected furniture in Orbit. Build and nine focused checks passed. Next run the combined suite and review browser controls.
+## 2026-12-29T00:08:27Z
+
+- Library release passed all 126 local checks and GitHub verification. Pages skipped, public site HTTP 404. Added persistent canvas locks for plan and Orbit. Build and three browser lock tests passed including undo and duplication. Next run combined suite and expand touch coverage.
+
+
+## 2026-12-29T00:15:31Z
+
+- Canvas lock release passed all 129 local checks. Fixed Escape cancellation for plan drags and two-finger zoom when a touch starts on selected furniture in Orbit. Build and nine focused checks passed. Next run the combined suite and review browser controls.
+
+## 2026-12-29T04:54:14Z
+
+- Resumed after an interruption with no pushes from 00:15 to 04:54 UTC. Verified origin/main at 1a44c06, 133 local checks passed and GitHub Actions run 52415320965 succeeded. Pages is disabled and the site returned HTTP 404.
+- Added four door swing choices to Properties with synchronized plan arcs, 3D doors and export bounds. The geometry test now uses a solid finish in Node and browser tests click the opening rectangle directly. Build and four checks passed, including undo, reload and SVG in all three engines. Next run the complete suite.

@@ -8,7 +8,7 @@ import {Tour} from './Tour'
 import {texture} from './finishes'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {lightColors,terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
+import {lightColors,doorSwingAxes,terrainColors,defaultEnvironment,type Item,type Project,type Viewpoint,roofs,bounds,profile,resolve,opening,solids,rad} from './model'
 import {type EditorProps,catalogType,droppedKind,snapPoint} from './placement'
 import {Footprints,Orbit,Scan,BrickWall,Focus,Layers} from 'lucide-react'
 
@@ -68,10 +68,12 @@ export function model(i:Item,cut?:SlabCut){
  for(const x of [-.48,0,.48])part(w*x,h/2,0,.045,h,d,'#414842')
  for(const y of [0,h])part(0,y,0,w,.045,d,'#414842')
  break
- case 'Door':
- part(-w*.5,h/2,w/2,.055,h,w)
- part(-w*.45,h*.48,w*.88,.12,.05,.05,'#493b2d')
+ case 'Door':{
+ const {across,swing}=doorSwingAxes(i)
+ part(-w*.5*across,h/2,w/2*swing,.055,h,w)
+ part(-w*.45*across,h*.48,w*.88*swing,.12,.05,.05,'#493b2d')
  break
+ }
  case 'Chair':case 'Bar stool':{
  const stool=kind==='Bar stool'
  const seat=stool ? .88 : .45

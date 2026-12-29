@@ -2,7 +2,14 @@ import {pathArea,validOutline,contains} from './outline'
 export const materials=['Wood','Marble','Concrete','Glass','Stone','Metal','Fabric','Tile','Paint']
 export type Point={x:number,y:number}
 export const lightColors={Warm:'#ffbc78',Neutral:'#fff4e5',Cool:'#cce5ff'}
+export const doorSwings={
+ 'start-right':'Start hinge · right side',
+ 'end-right':'End hinge · right side',
+ 'start-left':'Start hinge · left side',
+ 'end-left':'End hinge · left side'
+}
 export type Item=Point & {
+ doorSwing?:keyof typeof doorSwings
  canvasLocked?:boolean
  lightTone?:keyof typeof lightColors
  id:string; kind:string; name:string; w:number; d:number; h:number; angle:number
@@ -61,6 +68,10 @@ export function create(kind:string,x:number,y:number,props:Partial<Item>={}):Ite
 }
 export const isLight=(item:Item)=>item.kind==='Lamp'||item.kind==='Lantern'
 export const opening=(i:Item)=>['Door','Window'].includes(i.kind)
+export function doorSwingAxes(i:Item){
+ const swing=i.doorSwing??'start-right'
+ return {across:swing.startsWith('start')?1:-1,swing:swing.endsWith('right')?1:-1}
+}
 export function profile(i:Item):Point[]{
  const corners=i.outline??[{x:-.5,y:-.5},{x:.5,y:-.5},{x:.5,y:.5},{x:-.5,y:.5}]
  return corners.map(p=>({x:p.x*i.w,y:p.y*i.d}))
@@ -136,8 +147,15 @@ export const categories:Record<string,string[]>={
  Outdoors:['Garden','Pool','Terrace','Pergola','Garage','Fence','Path','Tree','Planter','Lounger','Lantern']
 }
 export const roofs=['Gable roof','Flat roof']
-export function bounds(items:Item[]){
- const points=items.flatMap(i=>profile(i).map(p=>world(p,i)))
+export function bounds(items:Item[],showDoorSwings=false){
+ const points=items.flatMap(i=>{
+ const corners=profile(i)
+ if(showDoorSwings&&i.kind==='Door'){
+ const depth=i.w*doorSwingAxes(i).swing
+ corners.push({x:-i.w/2,y:depth},{x:i.w/2,y:depth})
+ }
+ return corners.map(p=>world(p,i))
+ })
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y)
  if(!points.length)return {x:0,y:0,w:10,d:7}
  return {x:(Math.max(...xs)+Math.min(...xs))/2,y:(Math.max(...ys)+Math.min(...ys))/2,w:Math.max(...xs)-Math.min(...xs),d:Math.max(...ys)-Math.min(...ys)}

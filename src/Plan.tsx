@@ -4,7 +4,7 @@ import {floorCuts,type SlabCut,usableArea,wallParts} from './stairwells'
 import {memo,useMemo,useState,useRef,useLayoutEffect,useEffect,type PointerEvent} from 'react'
 import {type EditorProps,catalogType,droppedKind,nearestEndpoint,planEndpoints,snapPoint} from './placement'
 import {Minus,Plus,Scan,MoveHorizontal,Focus,Layers} from 'lucide-react'
-import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,edges,world,roofs,opening,round,create,attach,resolve} from './model'
+import {type Item,type Point,align,local,bounds,moveVertex,customRoom,profile,type Floor,doorSwingAxes,edges,world,roofs,opening,round,create,attach,resolve} from './model'
 
 export const layer=(i:Item)=>['Garden','Terrace','Path'].includes(i.kind)?-1:i.kind==='Room'?0:['Rug','Pool'].includes(i.kind)?1:opening(i)?4:i.kind==='Wall'?3:2
 export const Symbol2D=memo(function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
@@ -83,7 +83,12 @@ export const Symbol2D=memo(function Symbol2D({i,cut}:{i:Item;cut?:SlabCut}){
  case 'Lamp':case 'Lantern':case 'Vase':return <ellipse cx={w/2} cy={d/2} rx={w/2} ry={d/2} fill={color}/>
  case 'Wall':return rect(0,0,w,d,'#37423f',0)
  case 'Window':return <>{base}{rect(0,d*.33,w,d*.34,'white',0)}</>
- case 'Door':return <><rect width={w} height={d} fill="white" stroke="none"/><path d={'M0 0v'+w+' A'+w+' '+w+' 0 0 0 '+w+' 0'} fill="none"/></>
+ case 'Door':{
+ const {across,swing}=doorSwingAxes(i)
+ return <><rect width={w} height={d} fill="white" stroke="none"/>
+ <path className="door-swing" d={`M0 0v${w} A${w} ${w} 0 0 0 ${w} 0`} fill="none"
+ transform={`translate(${across>0?0:w} ${d/2}) scale(${across} ${swing})`}/></>
+ }
  case 'Rug':return <>{base}{rect(w*.05,d*.06,w*.9,d*.88,'none')}</>
  case 'Sofa':case 'Bed':return <>{base}{rect(.06*w,.09*d,w*.88,d*.78,'#ffffff45')}{[0,1].map(n=><rect key={n} x={w*(.09+.42*n)} y={.07*d} width={.4*w} height={d*.25} rx=".05" fill="#ffffff77"/>)}</>
  case 'Plant':case 'Tree':return <>{Array.from({length:9},(_,n)=><ellipse key={n} cx={w/2} cy={d*.28} rx={w*.14} ry={d*.28} fill={color} transform={'rotate('+n*40+' '+w/2+' '+d/2+')'}/>)}</>
@@ -108,7 +113,7 @@ function WallLengths({items,cuts}:{items:Item[];cuts:Map<string,SlabCut>}){
 export function Plan({items,selected,select,save,place,tool,setTool,snap,height,below,lengths,toggleLengths}:{lengths:boolean;toggleLengths:()=>void;below?:Floor;tool:string;setTool:(s:string)=>void;height:number}&EditorProps){
  const svg=useRef<SVGSVGElement>(null)
  const [size,setSize]=useState([800,600])
- const [box]=useState(()=>bounds(items))
+ const [box]=useState(()=>bounds(items,true))
  const fit=Math.min(1,10/(box.w+1),6/(box.d+1))
  const [zoom,setZoom]=useState(fit)
  const [center,pan]=useState<Point>(box)
@@ -287,12 +292,12 @@ export function Plan({items,selected,select,save,place,tool,setTool,snap,height,
  const ordered=useMemo(()=>list.slice().sort((a,b)=>layer(a)-layer(b)),[list])
  const selection=items.find(i=>i.id===selected)
  function resetView(list:Item[]){
- const box=bounds(list)
+ const box=bounds(list,true)
  pan(box)
  setZoom(Math.min(1,10/(box.w+1),6/(box.d+1)))
  }
  function frameSelection(item:Item){
- const target=bounds([item])
+ const target=bounds([item],true)
  pan(target)
  setZoom(Math.min(8,10/(target.w+1),6/(target.d+1)))
  }

@@ -1,7 +1,7 @@
 import {validOutline,pathArea} from './outline'
 import {get,set,setMany,del,entries} from 'idb-keyval'
 import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
-import {catalog,isLight,lightColors,terrainColors,uid,type Environment,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
+import {catalog,doorSwings,isLight,lightColors,terrainColors,uid,type Environment,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
 export type Saved={id:string;modified:number;project:Project}
 const prefix='dreamhouse:'
 const pending='dreamhouse-pending:'
@@ -133,6 +133,11 @@ export function parse(text:string):Project{
  item.outline=i.outline.map(p=>{record(p);return {x:number(p.x,-.50001,.50001),y:number(p.y,-.50001,.50001)}})
  if(!validOutline(profile(item))||pathArea(item.outline)<=0)throw new Error('Invalid room outline')
  }
+ if(i.doorSwing!==undefined){
+ const swing=label(i.doorSwing)
+ if(kind!=='Door'||!Object.hasOwn(doorSwings,swing))throw new Error('Invalid door swing')
+ item.doorSwing=swing as Item['doorSwing']
+ }
  if(i.canvasLocked===true)item.canvasLocked=true
  if(i.lightTone!==undefined){
  const tone=label(i.lightTone)
@@ -214,7 +219,7 @@ export function download(blob:Blob,name:string){
 }
 export function planSvg(source:SVGSVGElement,items:Item[],includeNames=false){
  const svg=source.cloneNode(true) as SVGSVGElement
- const b=bounds(resolve(items)),w=Math.max(4,b.w+2),d=Math.max(4,b.d+2)
+ const b=bounds(resolve(items),true),w=Math.max(4,b.w+2),d=Math.max(4,b.d+2)
  const left=b.x-w/2,top=b.y-d/2
  const legendHeight=items.length?Math.max(.5,Math.max(w,d)*.046):0
  const height=d+legendHeight
