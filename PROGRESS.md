@@ -302,3 +302,8 @@
 
 - All 140 local checks and GitHub verification passed for keyboard camera controls. Deployment skipped.
 - Put selection outlines on their own camera layer. PNG exports, Before captures and recording can temporarily hide that layer. Build and Chromium check passed comparing the selected and deselected PNG files, checking the recording canvas and restoring the original selection after capture. Next verify full suite and improve project recovery.
+
+## 2026-12-29T05:14:31Z
+
+- 3D capture release passed all 141 local checks and GitHub verification. Deployment skipped.
+- Added retry and backup controls for failed saves and a discard prompt when switching away from an unsaved design. Production build passed. Chromium, Firefox and WebKit simulated full storage, kept the design open, downloaded the unsaved JSON and verified retry persistence after reload. Next run combined tests and expand exterior design.

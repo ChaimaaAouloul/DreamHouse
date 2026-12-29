@@ -62,7 +62,7 @@ Stairs automatically cut a dashed opening when their top reaches the next floor 
 
 ## Saving and sharing
 
-- **Projects** opens the IndexedDB library. Search project names or sort by name or most recent edit. Duplicate designs before experimenting. If IndexedDB becomes unavailable, the library shows recovery copies from local storage. Browser data can be cleared, so save JSON backups for long-term storage.
+- **Projects** opens the IndexedDB library. Search project names or sort by name or most recent edit. Duplicate designs before experimenting. If IndexedDB becomes unavailable, the library shows recovery copies from local storage. If both storage methods fail, use **Retry save** or **Back up** before leaving the tab. Browser data can be cleared, so save JSON backups for long-term storage.
 - **Import project** restores JSON up to 12 MB as a new project. Backups retain custom labels.
 - **Projects → Library backup and restore** saves every project in one JSON file up to 60 MB, including names and prices. Restoring adds independent copies after validating all designs. The current project stays open.
 - **Cost estimates** use illustrative USD prices. Edit the price of a furnishing in Properties, then choose **Export & Share → Download cost estimate CSV** for quantities and subtotals by floor. Backups retain your prices.

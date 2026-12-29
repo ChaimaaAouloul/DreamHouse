@@ -142,3 +142,7 @@ article{max-height:85dvh;overflow:auto;background:var(--paper);padding:24px;widt
 .library-backup{margin:12px 0}
 .library-backup summary{cursor:pointer;font-weight:600}
 .library-backup button{background:var(--bg);margin-bottom:8px}
+
+.save-failure{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-radius:12px;padding:10px}
+.save-failure span{flex:1 1 175px}
+.save-failure button{color:var(--ink)}

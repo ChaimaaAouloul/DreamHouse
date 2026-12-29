@@ -73,6 +73,17 @@ function App(){
  const [query,search]=useState('')
  const [library,show]=useState('')
  const [status,notify]=useState('Saved locally')
+ const [saveFailed,setSaveFailed]=useState(false)
+ const [attempt,retry]=useState(0)
+ useEffect(()=>{
+   if(!saveFailed)return
+   function protect(e:BeforeUnloadEvent){
+     e.preventDefault()
+     e.returnValue=true
+   }
+   window.addEventListener('beforeunload',protect)
+   return ()=>window.removeEventListener('beforeunload',protect)
+ },[saveFailed])
  const f=project.floors[floor]??project.floors[0]
  const areas=useMemo(()=>floorAreas(project.floors),[project.floors])
  const currentArea=areas[floor]??areas[0]
@@ -122,15 +133,18 @@ function App(){
  try{localStorage.setItem('dreamhouse-active',id)}catch{remembered=false}
  notify('Saving…')
  write(id,project).then(message=>{
- if(active)notify(remembered?message:'Saved · Reopen from Projects')
+ if(!active)return
+ setSaveFailed(false)
+ notify(remembered?message:'Saved · Reopen from Projects')
  }).catch(()=>{
  if(!active)return
  notify('Unsaved')
- warn('Local save failed. Back up your design as JSON.')
+ setSaveFailed(true)
  })
  return ()=>{active=false}
- },[project,id,ready])
+ },[project,id,ready,attempt])
  function open(id:string,next:Project){
+ if(saveFailed&&!confirm('Local save failed. Discard unsaved changes and open another design?'))return
  setId(id);set(next);history([]);redoList([]);level(0);select(undefined);setTool('Select');view(false);setBefore(undefined);remount(n=>n+1)
  }
 
@@ -203,7 +217,7 @@ function App(){
  <header><strong><img src="./logo.svg"/>DreamHouse</strong>
  <button title="New design" onClick={()=>show('New design')}><Plus/><span>New</span></button>
  <input aria-label="Project name" className="name" maxLength={120} value={project.name} onChange={e=>commit({...project,name:e.target.value})}/>
- <small><Check/>{status}</small>
+ <small>{!saveFailed&&<Check/>}{status}</small>
  <div className="spacer"/>
  <button title="Projects" onClick={()=>show('Projects')}><FolderOpen/></button>
  <button title="Export & Share" onClick={()=>show('Export & Share')}><Share2/></button>
@@ -224,7 +238,11 @@ function App(){
  })}</div>
  </aside>
  <section>
- {warning&&<button role="alert" className="warning" onClick={()=>warn('')}>{warning} ×</button>}
+ {saveFailed?<div className="warning save-failure" role="alert">
+ <span>Local save failed. Your latest edits are only in this tab.</span>
+ <button disabled={status==='Saving…'} onClick={()=>retry(n=>n+1)}>Retry save</button>
+ <button onClick={()=>show('Export & Share')}>Back up</button>
+ </div>:warning&&<button role="alert" className="warning" onClick={()=>warn('')}>{warning} ×</button>}
  <div className="bar tools">{!three&&<>{Object.entries(tools).map(([name,Icon])=><button key={name} title={name} aria-pressed={tool===name} onClick={()=>{setTool(name);select(undefined)}}><Icon/><span>{name}</span></button>)}
  <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
  <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button>
