@@ -1,6 +1,6 @@
 import {estimate,priced} from './estimate'
 import {floorAreas} from './stairwells'
-import {lazy,Suspense,useMemo,useEffect,useLayoutEffect,useState} from 'react'
+import {lazy,Suspense,useMemo,useRef,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Lock,LockOpen,Undo2,Redo2,Copy,Trash2,MousePointer2,Square,Hexagon,Slash,Ruler,Grid2x2,Box,Map,Plus,Moon,Sun,Layers,Armchair,SlidersHorizontal,RotateCw,Check,FolderOpen,Share2,Camera} from 'lucide-react'
 import {defaultEnvironment,doorSwings,isLight,lightColors,terrainColors,type Environment,type Point,type Item,type Project,create,edges,bounds,categories,hostEdge,clamp,local,moveVertex,profile,world,roofs,resolve,opening,attach,round,materials,uid} from './model'
@@ -55,6 +55,7 @@ function App(){
  })
  const [warning,warn]=useState('')
  const [ready,setReady]=useState(false)
+ const cleanView=useRef<()=>()=>void>(undefined)
  const [before,setBefore]=useState<Frame>()
  const [documentKey,remount]=useState(0)
  const [past,history]=useState<Project[]>([]),[future,redoList]=useState<Project[]>([])
@@ -227,8 +228,8 @@ function App(){
  <div className="bar tools">{!three&&<>{Object.entries(tools).map(([name,Icon])=><button key={name} title={name} aria-pressed={tool===name} onClick={()=>{setTool(name);select(undefined)}}><Icon/><span>{name}</span></button>)}
  <button title="Snap to 10 cm" aria-pressed={snap} onClick={()=>grid(!snap)}><Grid2x2/></button></>}
  <button className="primary" onClick={()=>{view(!three);setTool('Select')}}>{three?<Map/>:<Box/>}{three?'2D':'3D'}</button>
- <button title="Mark Before image" aria-pressed={!!before} onClick={()=>frame(items).then(img=>{setBefore(img);notify('Before image captured')}).catch(e=>notify(e.message))}><Camera/></button></div>
- {three?<Suspense fallback="Loading studio…"><Scene {...editor} floor={floor} project={project} saveViews={viewpoints=>edit({viewpoints})}/></Suspense>:<Plan lengths={lengths} toggleLengths={()=>setLengths(!lengths)} below={project.floors[floor-1]} key={floor+":"+documentKey} {...editor} {...{tool,setTool,height:f.height}}/>}
+ <button title="Mark Before image" aria-pressed={!!before} onClick={()=>frame(items,cleanView.current).then(img=>{setBefore(img);notify('Before image captured')}).catch(e=>notify(e.message))}><Camera/></button></div>
+ {three?<Suspense fallback="Loading studio…"><Scene cleanView={cleanView} {...editor} floor={floor} project={project} saveViews={viewpoints=>edit({viewpoints})}/></Suspense>:<Plan lengths={lengths} toggleLengths={()=>setLengths(!lengths)} below={project.floors[floor-1]} key={floor+":"+documentKey} {...editor} {...{tool,setTool,height:f.height}}/>}
  {!['Select','Outline'].includes(tool)&&<div className="hint">Drag to {tool==='Measure'?'measure':'draw a '+tool.toLowerCase()}</div>}
  <div className="bar floors"><Layers/><select aria-label="Floor" value={floor} onChange={e=>{level(+e.target.value);select(undefined)}}>{project.floors.map((g,n)=><option key={n} value={n}>{g.name}</option>)}</select>
  <button title="Add floor" disabled={project.floors.length>=20} onClick={()=>{level(project.floors.length);select(undefined);commit({...project,floors:[...project.floors,{name:'Floor '+(project.floors.length+1),height:2.8,items:[]}]})}}><Plus/></button></div>
@@ -307,7 +308,7 @@ function App(){
  <span>{round(area)} m² total</span><span>{money(estimate(all))} estimated</span>
  <div className="spacer"/><small>Concept design only · Dimensions in meters</small>
  <button title="Properties" aria-expanded={panel==='properties'} onClick={()=>toggle(panel==='properties'?'':'properties')}><SlidersHorizontal/></button></footer>
- {library&&<Library mode={library} close={()=>show('')} current={project} {...{items,id,open,before}} capture={()=>frame(items)}/>}
+ {library&&<Library mode={library} close={()=>show('')} current={project} {...{items,id,open,before}} capture={()=>frame(items,cleanView.current)}/>}
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

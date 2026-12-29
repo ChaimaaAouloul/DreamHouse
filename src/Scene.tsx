@@ -291,7 +291,8 @@ function dispose(root:T.Object3D){
  })
  for(const map of textures)map.dispose()
 }
-type Props=EditorProps&{project:Project;floor:number;saveViews:(views:Viewpoint[])=>void}
+const selectionLayer=1
+type Props=EditorProps&{cleanView:React.RefObject<(()=>()=>void)|undefined>;project:Project;floor:number;saveViews:(views:Viewpoint[])=>void}
 type Lighting='Daylight'|'Sunset'|'Night'
 const directions={w:'Forward',a:'Left',s:'Back',d:'Right'}
 const presets={
@@ -348,7 +349,7 @@ function useBuildingFloors(floors:Project['floors']){
  return floors
 }
 
-export default function Scene({project,floor,select,saveViews,place,save,selected,snap}:Props){
+export default function Scene({cleanView,project,floor,select,saveViews,place,save,selected,snap}:Props){
  const buildingFloors=useBuildingFloors(project.floors)
  const editing=useRef({save,selected,snap})
  editing.current={save,selected,snap}
@@ -403,6 +404,25 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
  const canvas=renderer.domElement
+ // A tour can contain a still export, so restore the previous layer state.
+ camera.layers.enable(selectionLayer)
+ cleanView.current=()=>{
+   const visible=camera.layers.isEnabled(selectionLayer)
+   camera.layers.disable(selectionLayer)
+   function restore(){
+     if(visible&&canvas.isConnected){
+       camera.layers.enable(selectionLayer)
+       invalidate.current()
+     }
+   }
+   try{
+     renderer.render(scene,camera)
+     return restore
+   }catch(error){
+     restore()
+     throw error
+   }
+ }
  root.append(canvas)
  const sun=new T.DirectionalLight()
  const sky=new T.HemisphereLight('#ffffff','#d1c1ae')
@@ -673,6 +693,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  stopMoving()
  resize.disconnect()
  cancelAnimationFrame(request)
+ cleanView.current=undefined
  controls.dispose();scene.remove(building.current);dispose(scene);sun.shadow.dispose();renderer.dispose();canvas.remove()
  }
  },[walk,floor,base])
@@ -696,6 +717,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  if(!combined.isEmpty())setSelectionBounds(combined)
  const helper=objects.length===1?new T.BoxHelper(objects[0],0x008d6d):new T.Box3Helper(combined,0x008d6d)
  if(helper instanceof T.BoxHelper)highlight.current=helper
+ helper.layers.set(selectionLayer)
  group.add(helper)
  invalidate.current()
  return ()=>{
@@ -712,7 +734,7 @@ export default function Scene({project,floor,select,saveViews,place,save,selecte
  if(view.walk!==walk){pending.current=view;setWalk(view.walk)}
  else applyView.current?.(view)
  }}/> }
- {!error&&<Tour key={floor+':'+walk+':'+base} canvas={()=>mount.current?.querySelector('canvas')??null} redraw={()=>invalidate.current()}/>}
+ {!error&&<Tour cleanView={()=>cleanView.current?.()} key={floor+':'+walk+':'+base} canvas={()=>mount.current?.querySelector('canvas')??null} redraw={()=>invalidate.current()}/>}
  <div className="zoom bar">
  {selectionBounds&&!walk&&!error&&
  <button title="Frame selection" onClick={()=>{frameSelection.current(selectionBounds);changeLight.current(light)}}><Focus/></button>}

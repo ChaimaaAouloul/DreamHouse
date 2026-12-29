@@ -1,0 +1,38 @@
+import {test,expect} from '@playwright/test'
+import {readFile} from 'node:fs/promises'
+
+test('omit 3D selection outlines in PNG exports and walkthroughs, then restore them',async({page})=>{
+  test.setTimeout(60000)
+  const title=(name:string)=>page.getByTitle(name,{exact:true})
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  await page.goto('/')
+  await title('New design').click()
+  await button('Empty project').click()
+  await button('Sofa').click()
+  await button('3D').click()
+  await expect(title('Frame selection')).toBeVisible({timeout:15000})
+  const canvas=page.locator('.scene canvas')
+  const pixels=()=>canvas.evaluate((c:HTMLCanvasElement)=>c.toDataURL())
+  async function exportImage(){
+    await title('Export & Share').click()
+    const [download]=await Promise.all([page.waitForEvent('download'),button('Download PNG').click()])
+    await title('Close').click()
+    return readFile(await download.path())
+  }
+  const selected=await pixels()
+  const exported=await exportImage()
+  await expect.poll(async()=>await pixels()===selected).toBe(true)
+  await title('Record walkthrough').click()
+  await expect.poll(async()=>await pixels()!==selected).toBe(true)
+  const recording=await pixels()
+  await title('Mark Before image').click()
+  await expect(title('Mark Before image')).toHaveAttribute('aria-pressed','true')
+  expect(await pixels()===recording).toBe(true)
+  const [tour]=await Promise.all([page.waitForEvent('download'),title('Stop and download').click()])
+  expect((await readFile(await tour.path())).length).toBeGreaterThan(250)
+  await expect.poll(async()=>await pixels()===selected).toBe(true)
+  await button('Done').click()
+  await expect.poll(async()=>await pixels()===recording).toBe(true)
+  const withoutSelection=await exportImage()
+  expect(exported.equals(withoutSelection)).toBe(true)
+})

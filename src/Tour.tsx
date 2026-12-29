@@ -2,8 +2,8 @@ import {useEffect,useRef,useState} from 'react'
 import {Video,Square} from 'lucide-react'
 import {download} from './projects'
 
-type Props={canvas:()=>HTMLCanvasElement|null;redraw:()=>void}
-export function Tour({canvas,redraw}:Props){
+type Props={cleanView:()=>void|(()=>void);canvas:()=>HTMLCanvasElement|null;redraw:()=>void}
+export function Tour({canvas,redraw,cleanView}:Props){
  const active=useRef<MediaRecorder|null>(null)
  const [recording,setRecording]=useState(false)
  const [error,setError]=useState('')
@@ -17,8 +17,10 @@ export function Tour({canvas,redraw}:Props){
  function start(type:string){
  const source=canvas()
  if(!source)return
+ let restore:void|(()=>void)=undefined
  let stream:MediaStream|undefined
  try{
+ restore=cleanView()
  stream=source.captureStream(25)
  const recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:5_000_000})
  const chunks:Blob[]=[]
@@ -26,6 +28,7 @@ export function Tour({canvas,redraw}:Props){
  recorder.onerror=()=>setError('Recording failed. Please try a shorter tour.')
  recorder.onstop=()=>{
  stream?.getTracks().forEach(track=>track.stop())
+ restore?.()
  active.current=null
  setRecording(false)
  const blob=new Blob(chunks,{type})
@@ -39,6 +42,7 @@ export function Tour({canvas,redraw}:Props){
  redraw()
  }catch{
  stream?.getTracks().forEach(track=>track.stop())
+ restore?.()
  setError('Video capture is unavailable in this browser.')
  }
  }

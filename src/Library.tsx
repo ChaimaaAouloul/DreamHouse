@@ -189,12 +189,17 @@ export default function Library({mode,close,current,id,open,items,before,capture
  {notice&&<p role="status">{notice}</p>}
  </article></dialog>,document.getElementById('root')!.firstElementChild!)
 }
-export async function frame(items:Item[]):Promise<Frame>{
+export async function frame(items:Item[],cleanView?:()=>()=>void):Promise<Frame>{
  const canvas=document.querySelector<HTMLCanvasElement>('.scene canvas')
  if(canvas){
  const image=document.createElement('canvas')
  image.width=canvas.width;image.height=canvas.height
- image.getContext('2d')!.drawImage(canvas,0,0)
+ const restore=cleanView?.()
+ try{
+   image.getContext('2d')!.drawImage(canvas,0,0)
+ }finally{
+   restore?.()
+ }
  return image
  }
  const plan=document.querySelector<SVGSVGElement>('#plan')

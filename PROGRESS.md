@@ -297,3 +297,8 @@
 
 - Door swing passed all 137 local checks and Actions verification. Deployment skipped.
 - Added Shift + arrow keys for 5-degree camera turns in Orbit and Walk and keyboard zoom in Orbit. Production build and all three browser checks passed, including saved positions and an input-focus guard. Next run the combined suite and improve 3D exports.
+
+## 2026-12-29T05:07:27Z
+
+- All 140 local checks and GitHub verification passed for keyboard camera controls. Deployment skipped.
+- Put selection outlines on their own camera layer. PNG exports, Before captures and recording can temporarily hide that layer. Build and Chromium check passed comparing the selected and deselected PNG files, checking the recording canvas and restoring the original selection after capture. Next verify full suite and improve project recovery.
