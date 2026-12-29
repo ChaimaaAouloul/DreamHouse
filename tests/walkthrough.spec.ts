@@ -21,7 +21,7 @@ test('play a saved walkthrough, cancel, then record to the final view',async({pa
  const cabin=template('Cozy cabin')
  cabin.floors[0].viewpoints=[window,entrance]
  await page.getByTitle('Projects').click()
- await page.locator('input[type=file]').setInputFiles({
+ await page.getByLabel('Import project').setInputFiles({
  name:'cabin-tour.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(cabin))
  })
  await page.getByRole('button',{name:'3D',exact:true}).click()

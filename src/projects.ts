@@ -1,7 +1,7 @@
 import {validOutline,pathArea} from './outline'
-import {get,set,del,entries} from 'idb-keyval'
+import {get,set,setMany,del,entries} from 'idb-keyval'
 import {deflateSync,inflateSync,strToU8,strFromU8} from 'fflate'
-import {catalog,isLight,lightColors,terrainColors,type Environment,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
+import {catalog,isLight,lightColors,terrainColors,uid,type Environment,opening,hostEdge,materials,bounds,resolve,profile,type Item,type Project,type Viewpoint} from './model'
 export type Saved={id:string;modified:number;project:Project}
 const prefix='dreamhouse:'
 const pending='dreamhouse-pending:'
@@ -64,6 +64,33 @@ export async function projects(){
  return {saved:[...list.values()].sort((a,b)=>b.modified-a.modified),recoveryOnly}
 }
 export const maxBackupBytes=12_000_000
+const maxLibraryBytes=60_000_000
+const libraryFormat='DreamHouse-library-v1'
+
+export function libraryBackup(saved:Saved[]){
+ const projects=saved.map(entry=>entry.project)
+ const file=new Blob([JSON.stringify({format:libraryFormat,projects})],{type:'application/json'})
+ if(file.size>maxLibraryBytes)throw new Error('Library exceeds 60 MB. Back up individual projects from Export & Share.')
+ return file
+}
+
+export async function restoreLibrary(file:File){
+ if(file.size>maxLibraryBytes)throw new Error('Library exceeds 60 MB')
+ const data:unknown=JSON.parse(await file.text())
+ record(data)
+ if(data.format!==libraryFormat||!Array.isArray(data.projects)||!data.projects.length){
+   throw new Error('Choose a DreamHouse library backup. For a single design use Import project.')
+ }
+ // Validate every design before starting one IndexedDB transaction.
+ const now=Date.now()
+ const copies=data.projects.map((value,index):[string,Saved]=>{
+   const project=parse(JSON.stringify(value))
+   const id=uid()
+   return [prefix+id,{id,project,modified:now-index}]
+ })
+ await setMany(copies)
+ return copies.length
+}
 const maxSharedBytes=2_000_000
 const numeric=['x','y','w','d','h','angle','thickness','elevation','cost'] as const
 function record(value:unknown):asserts value is Record<string,unknown>{

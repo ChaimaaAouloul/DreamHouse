@@ -5,7 +5,7 @@ import {Copy,Download,Image,Link,Trash2,Upload,X} from 'lucide-react'
 import {Thumbnail} from './Thumbnail'
 import {uid,type Project,type Item} from './model'
 import {template,templates,challenges} from './templates'
-import {projects,write,erase,parse,maxBackupBytes,download,link,planSvg,raster,imageBlob,social,type Saved} from './projects'
+import {projects,write,erase,parse,maxBackupBytes,download,link,planSvg,raster,imageBlob,social,libraryBackup,restoreLibrary,type Saved} from './projects'
 
 export type Frame=HTMLCanvasElement|{anonymous:Blob;named:Blob}
 
@@ -51,6 +51,8 @@ export default function Library({mode,close,current,id,open,items,before,capture
  const [format,setFormat]=useState('Landscape')
  const err=(e:unknown)=>setNotice(e instanceof Error?e.message:'Could not complete action')
  const [recoveryOnly,setRecoveryOnly]=useState(false)
+ const [restoring,setRestoring]=useState(false)
+ const [libraryNotice,setLibraryNotice]=useState('')
  const refresh=()=>projects().then(result=>{
  setSaved(result.saved)
  setRecoveryOnly(result.recoveryOnly)
@@ -60,6 +62,30 @@ export default function Library({mode,close,current,id,open,items,before,capture
  if(mode==='Projects')refresh()
  },[mode])
  function start(name:string){open(uid(),template(name));close()}
+ function backupAll(){
+   if(!saved?.length)return
+   try{
+     download(libraryBackup(saved),'DreamHouse-library.json')
+     setLibraryNotice('')
+   }catch(error){setLibraryNotice(String(error))}
+ }
+ async function restoreAll(e:ChangeEvent<HTMLInputElement>){
+   const file=e.target.files?.[0]
+   if(!file||restoring)return
+   e.target.value=''
+   setRestoring(true)
+   setLibraryNotice('Restoring library…')
+   try{
+     const count=await restoreLibrary(file)
+     setSearch('')
+     setPage(0)
+     setSort('recent')
+     await refresh()
+     setLibraryNotice(count===1?'Restored one project as a copy.':`Restored ${count} projects as copies.`)
+   }catch(error){
+     setLibraryNotice(error instanceof Error?error.message:'Could not restore library.')
+   }finally{setRestoring(false)}
+ }
  async function load(e:ChangeEvent<HTMLInputElement>){
  try{
  const file=e.target.files?.[0]
@@ -110,6 +136,13 @@ export default function Library({mode,close,current,id,open,items,before,capture
  {mode==='New design'&&<div className="choices">{['Empty project',...templates,'Dream bedroom'].map(name=><button key={name} onClick={()=>start(name)}><Thumbnail name={name}/>{name}<small>{challenges[name]}</small></button>)}</div>}
  {mode==='Projects'&&<>
  <label className="file"><Upload/> Import project<input type="file" accept=".json,application/json" onChange={load}/></label>
+ <details className="library-backup">
+ <summary>Library backup and restore</summary>
+ <p>Save all projects, even those hidden by search, including names and prices. Restore adds a new copy of each design.</p>
+ <button disabled={!saved?.length||restoring} onClick={backupAll}><Download/> Back up all projects</button>
+ <label className="file"><Upload/> Restore library<input type="file" accept=".json,application/json" disabled={recoveryOnly||restoring} onChange={restoreAll}/></label>
+ {libraryNotice&&<p role="status">{libraryNotice}</p>}
+ </details>
  {recoveryOnly&&<p role="status">Project database unavailable. Only recovery copies are shown. Back up your work as JSON.</p>}
  <div className="fields project-filters">
  <label>Search projects<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/></label>

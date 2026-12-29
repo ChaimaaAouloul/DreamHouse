@@ -22,7 +22,7 @@ test('start Walk and place the room label inside a rotated U-shaped room',async(
   const project={name:'U house',floors:[{name:'Loft',height:1.5,items:[room]}]}
   await page.goto('/')
   await page.getByTitle('Projects').click()
-  await page.locator('input[type=file]').setInputFiles({
+  await page.getByLabel('Import project').setInputFiles({
     name:'loft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))
   })
   await expect(page.getByLabel('Project name')).toHaveValue(project.name)

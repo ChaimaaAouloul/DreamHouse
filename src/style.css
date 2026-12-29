@@ -139,3 +139,6 @@ article{max-height:85dvh;overflow:auto;background:var(--paper);padding:24px;widt
   .scene~.zoom button{padding-inline:4px;flex:none}
   .scene~.zoom select{padding-inline:3px}
 }
+.library-backup{margin:12px 0}
+.library-backup summary{cursor:pointer;font-weight:600}
+.library-backup button{background:var(--bg);margin-bottom:8px}

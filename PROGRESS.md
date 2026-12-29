@@ -273,3 +273,8 @@
 
 - Resumed after a gap in pushes from 21:17 UTC to 23:53 UTC. Verified origin/main at dc96800 and successful Actions run 52387515745. Pages remains disabled and the public URL returns 404.
 - Added a metric scale bar to exported floor plans. The build passed. Overlapping suites hit four Chromium timeouts on the furniture build and a Story timeout on the scale build. The Story download and all three browser scale checks passed on their own. Next run the combined suite without competing test processes.
+
+## 2026-12-29T00:01:23Z
+
+- The standalone scale-bar suite passed all 123 checks locally and verification succeeded in GitHub run 52412160234. Deployment skipped.
+- Added whole-library JSON backup and restoration as independent copies in a single IndexedDB transaction. A malformed design aborts the restore. The production build passed. All three browsers checked filtered lists, rejected imports, separate copies and preservation of the active design. Updated single-project import tests to identify the input by label after a strict locator failure. The four focused reruns passed. Next run the complete suite.

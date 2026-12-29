@@ -115,7 +115,7 @@ test('back up, import, duplicate and share without names',async({page,context})=
  await newPage.close()
  await page.getByTitle('Close',{exact:true}).click()
  await page.getByTitle('Projects').click()
- await page.locator('input[type=file]').setInputFiles(path!)
+ await page.getByLabel('Import project').setInputFiles(path!)
  await expect(page.getByLabel('Project name')).toHaveValue('Private custom name')
  await page.getByTitle('Projects').click()
  await page.getByTitle('Duplicate project').first().click()
